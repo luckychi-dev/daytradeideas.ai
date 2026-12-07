@@ -37,7 +37,7 @@ export function buildWebServer(options: WebServerOptions): FastifyInstance {
     if (origin) {
       reply.header("access-control-allow-origin", publicOrigin);
       reply.header("access-control-allow-credentials", "true");
-      reply.header("access-control-allow-methods", "GET, POST, OPTIONS");
+      reply.header("access-control-allow-methods", "GET, POST, PATCH, DELETE, OPTIONS");
       reply.header("access-control-allow-headers", "content-type");
       reply.header("access-control-max-age", "600");
       reply.header("vary", "Origin");

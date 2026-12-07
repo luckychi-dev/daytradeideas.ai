@@ -93,6 +93,8 @@ const companion = new CompanionService(
     inputCostPerMillionUsd: config.DEEPSEEK_INPUT_COST_PER_MTOK,
     outputCostPerMillionUsd: config.DEEPSEEK_OUTPUT_COST_PER_MTOK,
     knowledgeVersion: config.KNOWLEDGE_VERSION,
+    voiceAnswerMaxWords: config.VOICE_ANSWER_MAX_WORDS,
+    voiceOutputEnabled: config.VOICE_OUTPUT_PROVIDER === "chatterbox",
   },
   new PostgresAnswerAuditRepository(pool),
   new TradeAssessmentService(
@@ -160,6 +162,7 @@ const app = buildServer({
   retention,
   integrationStatus: createIntegrationStatus(config, Boolean(mcp)),
   feedback,
+  conversations,
   xaiBilling: new XaiBillingClient({
     ...(config.XAI_MANAGEMENT_KEY
       ? { managementKey: config.XAI_MANAGEMENT_KEY }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureVoiceCapabilityAnswer, wantsVoiceReply } from "./voice-intent.js";
+import { wantsVoiceReply } from "./voice-intent.js";
 
 describe("Telegram voice request intent", () => {
   it.each([
@@ -17,14 +17,5 @@ describe("Telegram voice request intent", () => {
     "Can you send me the plan details?",
   ])("keeps ordinary text chat as text: %s", (text) => {
     expect(wantsVoiceReply(text)).toBe(false);
-  });
-
-  it("replaces a stale text-only refusal with a voice-capable answer", () => {
-    expect(ensureVoiceCapabilityAnswer(
-      "I can't send voice messages because I'm a text-based mentor.",
-    )).toMatch(/^Yes, I can reply by voice/);
-    expect(ensureVoiceCapabilityAnswer(
-      "Keep planned risk consistent and use a stop order.",
-    )).toBe("Keep planned risk consistent and use a stop order.");
   });
 });

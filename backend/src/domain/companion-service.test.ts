@@ -76,6 +76,7 @@ describe("CompanionService", () => {
       "subscriber-a",
       "user",
       "question",
+      { title: "question" },
     );
     expect(appendMessage).toHaveBeenNthCalledWith(
       2,

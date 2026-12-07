@@ -49,6 +49,7 @@ export class BackendClient {
     identity: InterfaceIdentity;
     text: string;
     requestId: string;
+    responseStyle?: "spoken";
   }): Promise<ChatResponse> {
     const response = await this.request("/v1/internal/chat", input);
     if (response.status === 403) throw new SubscriberNotAllowedError();

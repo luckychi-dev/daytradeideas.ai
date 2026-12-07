@@ -6,6 +6,7 @@ import type { AuthService } from "./domain/auth-service.js";
 import type { CompanionService } from "./domain/companion-service.js";
 import type { PublicSupportPort } from "./domain/public-support-service.js";
 import type {
+  ConversationHistoryRepository,
   KnowledgeRetriever,
   RuntimeSettingsRepository,
   SpeechProvider,
@@ -65,6 +66,7 @@ export interface ServerDependencies {
   wordpressBridgeSecret?: string;
   verificationRateLimits: VerificationRateLimitRepository;
   mcp?: McpConnectorDependencies | undefined;
+  conversations: ConversationHistoryRepository;
 }
 
 export function buildServer(dependencies: ServerDependencies): FastifyInstance {
@@ -142,6 +144,7 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
       memory: dependencies.memory,
       feedback: dependencies.feedback,
       rateLimits: dependencies.verificationRateLimits,
+      conversations: dependencies.conversations,
     });
   });
   app.register(async (instance) => {

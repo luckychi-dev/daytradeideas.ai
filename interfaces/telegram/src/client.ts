@@ -139,8 +139,8 @@ export class TelegramClient {
     });
   }
 
-  async sendTyping(chatId: number): Promise<void> {
-    await this.request("sendChatAction", { chat_id: chatId, action: "typing" });
+  async sendTyping(chatId: number, action: "typing" | "record_voice" = "typing"): Promise<void> {
+    await this.request("sendChatAction", { chat_id: chatId, action });
   }
 
   async setWebhook(url: string, secretToken: string): Promise<void> {

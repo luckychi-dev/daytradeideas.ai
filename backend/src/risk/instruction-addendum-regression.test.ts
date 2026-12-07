@@ -135,11 +135,11 @@ describe("Instruction Addendum v1.1 regression pack", () => {
 
   it("15 keeps trailing methods distinct without pre-entry selection", () => {
     const text = promptText();
-    expect(text).toContain("Do not require the trader to choose a method before entry");
     expect(text).toContain(
-      "methodology does not specify whether switching is permitted or prohibited",
+      "does not specify whether a trader must select a trailing method before entry",
     );
-    expect(text).toContain("Do not turn that silence into permission, prohibition");
+    expect(text).toContain("whether a trader may switch methods during an open trade");
+    expect(text).toContain("I cannot determine whether either action is permitted");
   });
 
   it("16 treats partial exits as optional and avoids fragment re-gating", () => {
@@ -192,7 +192,7 @@ describe("Instruction Addendum v1.1 regression pack", () => {
   it("22 does not convert source silence into a safe-harbour conclusion", () => {
     const text = promptText();
     expect(text).toContain('a "not a breach" conclusion');
-    expect(text).toContain("Do not say the switch is allowed");
-    expect(text).toContain("Do not recommend pre-entry selection");
+    expect(text).toContain("that either choice is safe, allowed");
+    expect(text).toContain("invite the trader to record a method choice as a corrective step");
   });
 });

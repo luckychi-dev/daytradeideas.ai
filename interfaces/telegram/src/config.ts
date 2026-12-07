@@ -8,6 +8,8 @@ const schema = z.object({
   INTERFACE_SERVICE_TOKEN: z.string().min(24),
   TELEGRAM_BOT_TOKEN: z.string().min(1),
   TELEGRAM_WEBHOOK_SECRET: z.string().min(24),
+  TELEGRAM_DELIVERY_DIRECTORY: z.string().min(1).default("data/telegram"),
+  TELEGRAM_DELIVERY_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(4),
   PUBLIC_BASE_URL: z.string().url(),
   TELEGRAM_WELCOME_IMAGE_URL: z.preprocess(
     (value) => value === "" ? undefined : value,

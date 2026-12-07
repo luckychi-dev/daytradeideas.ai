@@ -27,6 +27,7 @@ final class Auth_Controller
             'callback' => fn() => [
                 'ok' => true,
                 'memberships_active' => function_exists('wc_memberships_get_user_active_memberships'),
+                'ai_mentor_product_id' => Membership_Access::product_id(),
             ],
         ]);
         register_rest_route('dtiai/v1', '/request-code', [
@@ -55,6 +56,9 @@ final class Auth_Controller
             return new \WP_REST_Response(['accepted' => true], 202);
         }
         $user = get_user_by('email', $email);
+        if (!$user && Manual_Access::has_active_email($email)) {
+            $user = $this->ensure_manual_user($email);
+        }
         if (!$user) {
             return new \WP_REST_Response(['accepted' => true], 202);
         }
@@ -95,7 +99,7 @@ final class Auth_Controller
         }
         delete_transient($this->otp_key($email));
         $user = get_user_by('email', $email);
-        $memberships = $user ? $this->active_memberships((int) $user->ID) : [];
+        $memberships = $user ? Membership_Access::records((int) $user->ID) : [];
         return [
             'valid' => true,
             'eligible' => !empty($memberships),
@@ -111,28 +115,13 @@ final class Auth_Controller
         if ($user_id < 1 || !get_userdata($user_id)) {
             return new \WP_REST_Response(['valid' => false], 404);
         }
-        $memberships = $this->active_memberships($user_id);
+        $memberships = Membership_Access::records($user_id);
         return [
             'valid' => true,
             'eligible' => !empty($memberships),
             'wordpress_user_id' => $user_id,
             'memberships' => $memberships,
         ];
-    }
-
-    private function active_memberships(int $user_id): array
-    {
-        if (!function_exists('wc_memberships_get_user_active_memberships')) {
-            return [];
-        }
-        return array_map(static function ($membership): array {
-            return [
-                'id' => $membership->get_id(),
-                'plan_id' => $membership->get_plan_id(),
-                'status' => 'wcm-active',
-                'end_date' => $membership->get_end_date('timestamp') ?: null,
-            ];
-        }, wc_memberships_get_user_active_memberships($user_id));
     }
 
     private function allow_request(string $email): bool
@@ -161,6 +150,35 @@ final class Auth_Controller
         if (!headers_sent()) {
             nocache_headers();
         }
+    }
+
+    private function ensure_manual_user(string $email): \WP_User|false
+    {
+        $local = (string) strstr($email, '@', true);
+        $base = sanitize_user($local !== '' ? $local : 'ai-member', true);
+        $base = $base !== '' ? $base : 'ai-member';
+        $login = $base;
+        $suffix = 0;
+        while (username_exists($login)) {
+            $suffix++;
+            $login = $base . '-' . $suffix;
+            if ($suffix > 50) {
+                $login = $base . '-' . wp_generate_password(8, false, false);
+                break;
+            }
+        }
+        $user_id = wp_insert_user([
+            'user_login' => $login,
+            'user_email' => $email,
+            'user_pass' => wp_generate_password(32, true, true),
+            'display_name' => $local !== '' ? $local : 'AI Mentor member',
+            'role' => 'subscriber',
+        ]);
+        if (is_wp_error($user_id)) {
+            return false;
+        }
+        $user = get_userdata((int) $user_id);
+        return $user instanceof \WP_User ? $user : false;
     }
 
     public function redact_verification_email(array $mail_data): array

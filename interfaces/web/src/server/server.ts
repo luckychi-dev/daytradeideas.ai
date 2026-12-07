@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
-import type { WebBackendClient } from "./backend-client.js";
+import type { WebBackendClient } from "./web-backend-client.js";
 import type { AuthRateLimiterPort } from "./auth-rate-limit.js";
 import type { WebSpeechPort } from "./speech-backend-client.js";
 import { registerWebRoutes } from "./routes.js";

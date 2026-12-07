@@ -39,6 +39,12 @@ function dataUrlBase64(dataUrl: string): string {
   return dataUrl.slice(dataUrl.indexOf(",") + 1);
 }
 
+export function findSupportedImage(files: Iterable<File>): File | undefined {
+  return Array.from(files).find((file) =>
+    file.type === "image/jpeg" || file.type === "image/png"
+  );
+}
+
 export async function prepareImage(file: File): Promise<PreparedImage> {
   if (!["image/jpeg", "image/png"].includes(file.type)) {
     throw new Error("Please choose a PNG or JPEG chart image.");
@@ -164,30 +170,4 @@ export async function startRecording(
       if (recorder.state === "recording") recorder.stop();
     },
   };
-}
-
-function plainSpeechText(text: string): string {
-  return text
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[*_#>`]/g, "")
-    .replace(/\n{2,}/g, ". ");
-}
-
-export function speak(text: string): Promise<void> {
-  if (!("speechSynthesis" in window)) return Promise.resolve();
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(plainSpeechText(text));
-  const voices = window.speechSynthesis.getVoices();
-  utterance.voice =
-    voices.find((voice) => voice.lang === "en-GB") ??
-    voices.find((voice) => voice.lang.startsWith("en")) ??
-    voices[0] ??
-    null;
-  utterance.rate = 1.02;
-  utterance.pitch = 0.96;
-  return new Promise((resolve) => {
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
-    window.speechSynthesis.speak(utterance);
-  });
 }

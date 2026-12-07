@@ -119,7 +119,7 @@ export class PostgresKnowledgeRepository implements KnowledgeRetriever {
           [
             group.sourceId,
             group.titleMatch
-              ? group.rows.slice(0, 4).map((row) => row.chunkIndex)
+              ? group.rows.map((row) => row.chunkIndex)
               : group.chunkIndexes,
             limit,
             group.titleMatch,

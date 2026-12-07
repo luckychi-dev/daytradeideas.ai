@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { TelegramHandler } from "./handler.js";
+import type { TelegramUpdateHandler } from "./delivery-queue.js";
+import { telegramUpdateSchema } from "./update-schema.js";
 
 function secretMatches(actual: string | undefined, expected: string): boolean {
   if (!actual) return false;
@@ -14,7 +15,7 @@ function secretMatches(actual: string | undefined, expected: string): boolean {
 
 export async function registerTelegramRoute(
   app: FastifyInstance,
-  handler: TelegramHandler,
+  handler: TelegramUpdateHandler,
   webhookSecret: string,
 ): Promise<void> {
   app.post("/webhooks/telegram", async (request, reply) => {
@@ -23,7 +24,10 @@ export async function registerTelegramRoute(
     if (!secretMatches(token, webhookSecret)) {
       return reply.code(401).send({ error: "unauthorized" });
     }
-    await handler.handle(request.body);
+    const parsed = telegramUpdateSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "invalid_update" });
+    // The delivery queue persists the update, then returns without awaiting speech.
+    await handler.handle(parsed.data);
     return reply.code(200).send({ ok: true });
   });
 }

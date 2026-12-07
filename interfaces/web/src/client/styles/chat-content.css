@@ -90,31 +90,3 @@
   font-size: 10px;
   font-weight: 700;
 }
-
-.verify-prompt {
-  margin-top: 14px;
-  padding-top: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.verify-prompt span {
-  color: #68758a;
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.verify-prompt button {
-  min-height: 34px;
-  flex: 0 0 auto;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 8px;
-  color: #ffffff;
-  background: var(--blue);
-  font-size: 11px;
-  font-weight: 700;
-}

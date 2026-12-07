@@ -7,7 +7,7 @@ import {
 import { backendErrorMessage } from "./backend-errors.js";
 import { TelegramClient } from "./client.js";
 import { authPrompt, linkAccountKeyboard } from "./replies.js";
-import { ensureVoiceCapabilityAnswer, wantsVoiceReply } from "./voice-intent.js";
+import { wantsVoiceReply } from "./voice-intent.js";
 import { sendMentorVoice } from "./voice-output.js";
 
 export interface TextHandlerContext {
@@ -29,16 +29,16 @@ export async function handleText(
       identity,
       text,
       requestId: `telegram-${updateId}`,
+      ...(wantsVoiceReply(text) ? { responseStyle: "spoken" as const } : {}),
     });
     if (wantsVoiceReply(text)) {
-      const spokenText = ensureVoiceCapabilityAnswer(response.text);
       await sendMentorVoice(
         context,
         chatId,
         `telegram-${updateId}`,
         identity,
-        spokenText,
-        spokenText,
+        response.text,
+        response.text,
       );
       return;
     }

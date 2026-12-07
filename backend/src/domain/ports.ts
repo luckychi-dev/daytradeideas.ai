@@ -1,5 +1,7 @@
 import type {
   ConversationContext,
+  ConversationHistory,
+  ConversationSummary,
   AuthSession,
   InterfaceKind,
   KnowledgeHit,
@@ -89,13 +91,28 @@ export interface ConversationRepository {
     subscriberId: string,
     interfaceKind: InterfaceKind,
     limit: number,
+    conversationId?: string,
   ): Promise<ConversationContext>;
   appendMessage(
     conversationId: string,
     subscriberId: string,
     role: "user" | "assistant",
     content: string,
+    options?: {
+      modelContent?: string;
+      title?: string;
+    },
   ): Promise<void>;
+}
+
+export interface ConversationHistoryRepository {
+  list(subscriberId: string, interfaceKind: InterfaceKind): Promise<ConversationSummary[]>;
+  create(subscriberId: string, interfaceKind: InterfaceKind): Promise<ConversationSummary>;
+  history(
+    subscriberId: string,
+    conversationId: string,
+    limit: number,
+  ): Promise<ConversationHistory | null>;
 }
 
 export interface KnowledgeRetriever {

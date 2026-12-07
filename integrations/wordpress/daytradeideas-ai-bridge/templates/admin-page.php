@@ -18,6 +18,7 @@ if (!defined('ABSPATH')) {
     <nav class="nav-tab-wrapper dtiai-tabs" aria-label="AI management sections">
         <button class="nav-tab nav-tab-active" data-tab="overview">Overview</button>
         <button class="nav-tab" data-tab="subscribers">Subscribers</button>
+        <button class="nav-tab" data-tab="access">Email access</button>
         <button class="nav-tab" data-tab="knowledge">Knowledge</button>
         <button class="nav-tab" data-tab="activity">Activity</button>
         <button class="nav-tab" data-tab="feedback">Feedback</button>
@@ -26,6 +27,7 @@ if (!defined('ABSPATH')) {
     <main class="dtiai-admin-body">
         <section data-panel="overview"></section>
         <section data-panel="subscribers" hidden></section>
+        <section data-panel="access" hidden></section>
         <section data-panel="knowledge" hidden></section>
         <section data-panel="activity" hidden></section>
         <section data-panel="feedback" hidden></section>

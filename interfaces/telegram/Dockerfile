@@ -10,6 +10,7 @@ RUN pnpm install --frozen-lockfile --filter @daytrade/telegram...
 
 COPY interfaces/telegram interfaces/telegram
 RUN pnpm --filter @daytrade/telegram build
+RUN mkdir -p /app/data/telegram && chown node:node /app/data/telegram
 
 USER node
 EXPOSE 3001

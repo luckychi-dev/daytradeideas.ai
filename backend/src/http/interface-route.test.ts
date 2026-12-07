@@ -50,8 +50,8 @@ function setup() {
     },
     { search: async () => [] },
     {
-      complete: async () => ({
-        text: "Grounded answer",
+      complete: async (request) => ({
+        text: request.messages.some((m) => m.content.startsWith("This answer will be spoken aloud.")) ? "Spoken answer" : "Grounded answer",
         model: "test",
         inputTokens: 10,
         outputTokens: 5,
@@ -87,7 +87,7 @@ function setup() {
       access,
       auth,
       companion,
-      support: { reply: async () => ({ text: "Support answer", plans: [] }) },
+      support: { reply: async () => ({ text: "Support answer", plans: [] }), plans: async () => [] },
       transcription,
       vision,
       usage,
@@ -141,7 +141,8 @@ describe("internal interface API", () => {
     expect(accessResponse.statusCode).toBe(200);
     expect(accessResponse.json()).toEqual({ allowed: true, subscriberId: "subscriber-a" });
     expect(chatResponse.statusCode).toBe(200);
-    expect(chatResponse.json()).toEqual({ text: "Grounded answer", sources: [] });
+    expect(chatResponse.json()).toEqual({ conversationId: "conversation-a",
+      text: "Grounded answer", sources: [] });
   });
 
   it("returns deterministic risk gates through the backend contract", async () => {
@@ -193,7 +194,7 @@ describe("internal interface API", () => {
     expect(response.json()).toMatchObject({
       transcript: "voice question",
       transcriptionModel: "test-transcription",
-      text: "Grounded answer",
+      text: "Spoken answer",
     });
   });
 });

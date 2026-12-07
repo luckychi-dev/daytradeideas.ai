@@ -39,6 +39,18 @@ describe("public support route", () => {
           purchaseUrl: "https://example.com/plan",
         }],
       }),
+      plans: async () => [{
+        productId: 1,
+        name: "Index plan",
+        description: "Index signals",
+        price: 79,
+        regularPrice: 79,
+        salePrice: null,
+        currency: "GBP",
+        billingPeriod: "month",
+        billingInterval: 1,
+        purchaseUrl: "https://example.com/plan",
+      }],
     };
     await registerSupportRoute(app, {
       auth: {
@@ -82,6 +94,16 @@ describe("public support route", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       text: "Here are the plans.",
+      plans: [{ name: "Index plan", purchaseUrl: "https://example.com/plan" }],
+    });
+
+    const plans = await app.inject({
+      method: "POST",
+      url: "/v1/internal/plans",
+      payload: {},
+    });
+    expect(plans.statusCode).toBe(200);
+    expect(plans.json()).toMatchObject({
       plans: [{ name: "Index plan", purchaseUrl: "https://example.com/plan" }],
     });
     await app.close();

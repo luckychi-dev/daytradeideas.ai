@@ -30,8 +30,7 @@ export class PostgresSubscriptionEventRepository implements SubscriptionEventRep
              access_expires_at = NULL,
              last_verified_at = now(),
              updated_at = now()
-           WHERE interface_kind = 'telegram'
-             AND wordpress_user_id = $1
+           WHERE wordpress_user_id = $1
              AND (last_verified_at IS NULL OR last_verified_at <= $4)`,
           [
             event.wordpressUserId,

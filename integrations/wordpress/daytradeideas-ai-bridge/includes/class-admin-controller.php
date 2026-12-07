@@ -50,7 +50,7 @@ final class Admin_Controller
             DTIAI_BRIDGE_VERSION,
             true
         );
-        foreach (['dashboard', 'subscribers', 'settings', 'knowledge', 'feedback', 'activity'] as $module) {
+        foreach (['dashboard', 'subscribers', 'access', 'settings', 'knowledge', 'feedback', 'activity'] as $module) {
             $dependencies = $module === 'knowledge'
                 ? ['dtiai-admin-knowledge-view']
                 : ['dtiai-admin-core'];

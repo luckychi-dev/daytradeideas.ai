@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { getSession, logout, WebApiError } from "./api.js";
+import { getPlans, getSession, logout, WebApiError } from "./api.js";
 import { AuthPanel } from "./components/AuthPanel.js";
 import { ChatPanel } from "./components/ChatPanel.js";
 import { InstallPrompt } from "./components/InstallPrompt.js";
+import { SubscriptionRequired } from "./components/SubscriptionRequired.js";
 import { TopBar } from "./components/TopBar.js";
-import type { ChatMessage, SessionData, VerifyResult } from "./types.js";
+import type { PlanLink, SessionData, VerifyResult } from "./types.js";
 
 export function App() {
   const [session, setSession] = useState<SessionData | null>(null);
@@ -12,9 +13,15 @@ export function App() {
   const [error, setError] = useState("");
   const loadedRef = useRef(false);
   const isActive = session?.state === "active";
-  const [authOpen, setAuthOpen] = useState(false);
-  const [chatSeed, setChatSeed] = useState<ChatMessage[]>([]);
   const [chatVersion, setChatVersion] = useState(0);
+  const [callActive, setCallActive] = useState(false);
+  const [callBusy, setCallBusy] = useState(false);
+  const [plans, setPlans] = useState<PlanLink[]>([]);
+
+  function requireAuthentication() {
+    setCallActive(false);
+    setSession((current) => current ? { ...current, state: "verification_required" } : current);
+  }
 
   async function loadSession() {
     setLoading(true);
@@ -36,6 +43,21 @@ export function App() {
     void loadSession();
   }, []);
 
+  useEffect(() => {
+    if (session?.state !== "inactive") return;
+    let current = true;
+    void getPlans()
+      .then((result) => {
+        if (current) setPlans(result.plans);
+      })
+      .catch(() => {
+        if (current) setPlans([]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [session?.state]);
+
   async function handleLogout() {
     try {
       await logout();
@@ -48,22 +70,10 @@ export function App() {
   function handleVerified(result: VerifyResult) {
     if (result.active) {
       setSession((current) => current ? { ...current, state: "active" } : current);
-      setChatSeed([]);
       setChatVersion((value) => value + 1);
     } else {
-      const support = result.support;
       setSession((current) => current ? { ...current, state: "inactive" } : current);
-      setChatSeed([{
-        id: `verified-${Date.now()}`,
-        role: "assistant",
-        text: support?.text ??
-          "Your email is verified, but no active subscription was found. Choose a plan below.",
-        sources: support?.sources ?? [],
-        plans: support?.plans ?? [],
-      }]);
-      setChatVersion((value) => value + 1);
     }
-    setAuthOpen(false);
   }
 
   if (loading) {
@@ -75,12 +85,57 @@ export function App() {
     );
   }
 
+  if (session && (session.state === "verification_required" || session.state === "awaiting_otp")) {
+    return (
+      <div className="site-shell login-site-shell">
+        <TopBar
+          telegramBotUrl={session.telegramBotUrl}
+          canLogout={false}
+          showCall={false}
+          callDisabled
+          onCall={() => undefined}
+          showTelegram
+          onLogout={() => undefined}
+        />
+        <main className="login-shell" aria-label="Sign in to Jason Sen AI Mentor">
+          <AuthPanel state={session.state} onVerified={handleVerified} />
+        </main>
+        <InstallPrompt />
+      </div>
+    );
+  }
+
+  if (session?.state === "inactive") {
+    return (
+      <div className="site-shell login-site-shell">
+        <TopBar
+          telegramBotUrl={session.telegramBotUrl}
+          canLogout
+          showCall={false}
+          callDisabled
+          onCall={() => undefined}
+          showTelegram={false}
+          onLogout={() => void handleLogout()}
+        />
+        <main className="login-shell" aria-label="AI Mentor subscription required">
+          <SubscriptionRequired
+            {...(plans[0] ? { plan: plans[0] } : {})}
+            onLogout={() => void handleLogout()}
+          />
+        </main>
+        <InstallPrompt />
+      </div>
+    );
+  }
+
   return (
     <div className="site-shell">
       <TopBar
         telegramBotUrl={session?.telegramBotUrl ?? "https://t.me/jasonsenaibot"}
         canLogout={Boolean(session && session.state !== "verification_required")}
         showCall={isActive}
+        callDisabled={callBusy || callActive}
+        onCall={() => setCallActive(true)}
         showTelegram={!isActive}
         onLogout={() => void handleLogout()}
       />
@@ -95,22 +150,14 @@ export function App() {
         ) : session ? (
           <ChatPanel
             key={chatVersion}
-            verificationRequired={
-              session.state === "verification_required" || session.state === "awaiting_otp"
-            }
             canUseMedia={isActive}
-            initialMessages={chatSeed}
-            onAuthenticationRequired={() => setAuthOpen(true)}
+            callActive={callActive}
+            onCallClose={() => setCallActive(false)}
+            onCallBusyChange={setCallBusy}
+            onAuthenticationRequired={requireAuthentication}
           />
         ) : null}
       </main>
-      {session && authOpen && !isActive ? (
-        <AuthPanel
-          state={session.state}
-          onClose={() => setAuthOpen(false)}
-          onVerified={handleVerified}
-        />
-      ) : null}
       <InstallPrompt />
     </div>
   );

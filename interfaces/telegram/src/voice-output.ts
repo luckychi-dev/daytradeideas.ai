@@ -1,10 +1,11 @@
 import type { BackendClient } from "./backend-client.js";
 import type { TelegramClient } from "./client.js";
 import type { InterfaceIdentity } from "./backend-client.js";
+import { startVoiceActivity } from "./voice-activity.js";
 
 export interface VoiceOutputContext {
   backend: Pick<BackendClient, "synthesize">;
-  client: Pick<TelegramClient, "sendMessage" | "sendVoice">;
+  client: Pick<TelegramClient, "sendMessage" | "sendVoice" | "sendTyping">;
   warn(data: unknown, message?: string): void;
 }
 
@@ -16,6 +17,7 @@ export async function sendMentorVoice(
   text: string,
   fallbackText: string,
 ): Promise<boolean> {
+  const stopActivity = startVoiceActivity(context.client, chatId);
   try {
     const speech = await context.backend.synthesize({
       identity,
@@ -29,7 +31,12 @@ export async function sendMentorVoice(
       { errorName: error instanceof Error ? error.name : "UnknownError" },
       "Telegram mentor voice output failed; falling back to text.",
     );
-    await context.client.sendMessage(chatId, fallbackText);
+    await context.client.sendMessage(
+      chatId,
+      `Audio generation is unavailable just now. Here is the answer in text:\n\n${fallbackText}`,
+    );
     return false;
+  } finally {
+    stopActivity();
   }
 }

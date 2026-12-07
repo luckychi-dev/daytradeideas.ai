@@ -1,19 +1,17 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import {
-  BackendApiError,
-  type WebBackendPort,
-  type WebIdentity,
-} from "./backend-client.js";
-import type { AuthRateLimiterPort } from "./auth-rate-limit.js";
+import { activeIdentity } from "./active-identity.js";
 import { registerWebAuthRoutes } from "./auth-routes.js";
+import { registerWebConversationRoutes } from "./conversation-routes.js";
+import { registerWebMemoryRoutes } from "./memory-routes.js";
 import { sendFailure } from "./route-error.js";
+import type { WebRouteDependencies } from "./route-dependencies.js";
 import { sessionFor } from "./route-session.js";
-import type { WebSpeechPort } from "./speech-backend-client.js";
 
 const chatSchema = z.object({
   text: z.string().trim().min(1).max(8000),
+  conversationId: z.string().uuid().optional(),
 });
 const voiceSchema = z.object({
   audioBase64: z.string().min(1).max(9_000_000).regex(/^[A-Za-z0-9+/]*={0,2}$/),
@@ -28,38 +26,14 @@ const voiceSchema = z.object({
     "audio/opus",
   ]),
   durationSeconds: z.number().int().positive().max(600),
+  conversationId: z.string().uuid().optional(),
 });
 const imageSchema = z.object({
   imageBase64: z.string().min(1).max(9_000_000).regex(/^[A-Za-z0-9+/]*={0,2}$/),
   mimeType: z.enum(["image/jpeg", "image/png"]),
   text: z.string().trim().max(8000).optional(),
+  conversationId: z.string().uuid().optional(),
 });
-
-export interface WebRouteDependencies {
-  backend: WebBackendPort;
-  sessionSecret: string;
-  secureCookie: boolean;
-  telegramBotUrl: string;
-  authLimiter: AuthRateLimiterPort;
-  speech: WebSpeechPort;
-}
-
-async function activeIdentity(
-  dependencies: WebRouteDependencies,
-  cookieHeader: string | undefined,
-  reply: FastifyReply,
-): Promise<WebIdentity> {
-  const identity = sessionFor(
-    dependencies.sessionSecret,
-    dependencies.secureCookie,
-    cookieHeader,
-    reply,
-  );
-  if (await dependencies.backend.authStatus(identity) !== "active") {
-    throw new BackendApiError(403, "subscriber_not_allowed");
-  }
-  return identity;
-}
 
 export async function registerWebRoutes(
   app: FastifyInstance,
@@ -84,6 +58,14 @@ export async function registerWebRoutes(
     }
   });
 
+  app.get("/api/plans", async (_request, reply) => {
+    try {
+      return { plans: await dependencies.backend.plans() };
+    } catch (error) {
+      return sendFailure(reply, error);
+    }
+  });
+
   app.post("/api/chat", async (request, reply) => {
     const body = chatSchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "invalid_message" });
@@ -97,7 +79,12 @@ export async function registerWebRoutes(
       const requestId = randomUUID();
       const state = await dependencies.backend.authStatus(identity);
       return state === "active"
-        ? await dependencies.backend.chat(identity, body.data.text, requestId)
+        ? await dependencies.backend.chat(
+            identity,
+            body.data.text,
+            requestId,
+            body.data.conversationId,
+          )
         : await dependencies.backend.supportChat(identity, body.data.text, requestId);
     } catch (error) {
       return sendFailure(reply, error);
@@ -119,6 +106,7 @@ export async function registerWebRoutes(
         body.data.mimeType,
         body.data.durationSeconds,
         randomUUID(),
+        body.data.conversationId,
       );
       try {
         const voiceNote = await dependencies.speech.synthesize(
@@ -151,9 +139,15 @@ export async function registerWebRoutes(
         base64: body.data.imageBase64,
         mimeType: body.data.mimeType,
         ...(body.data.text ? { text: body.data.text } : {}),
+        ...(body.data.conversationId
+          ? { conversationId: body.data.conversationId }
+          : {}),
       }, randomUUID());
     } catch (error) {
       return sendFailure(reply, error);
     }
   });
+
+  await registerWebConversationRoutes(app, dependencies);
+  await registerWebMemoryRoutes(app, dependencies);
 }

@@ -21,10 +21,23 @@ questions remain text unless the subscriber explicitly requests audio.
 
 Audio files are not persisted by the application.
 
+Spoken answers target `VOICE_ANSWER_MAX_WORDS` (40 by default). This affects
+presentation only: approved knowledge, deterministic assessment, missing-input
+questions and mandatory safeguards are preserved. Answers are never cut off to
+enforce the target. Text questions keep their usual answer format.
+
+Telegram acknowledges an authenticated webhook after saving its delivery to a
+private journal, before transcription or speech finishes. Repeated update IDs
+are ignored. Pending message payloads are removed when processing finishes;
+completed ID/time receipts are retained for 48 hours. Mount
+`TELEGRAM_DELIVERY_DIRECTORY` on persistent storage. A process crash between
+sending a message and saving its completion can still cause a replay.
+
 Live xAI transcription has been verified through the web adapter with generated
 English trading audio. The provider accepts Telegram Ogg/Opus recordings and
-browser WebM, MP4 and WAV containers. The Telegram webhook-level test remains
-pending public HTTPS deployment.
+browser WebM, MP4 and WAV containers. The production Telegram webhook is
+registered; a fresh real-recording delivery check remains part of subscriber
+acceptance.
 
 ## Configuration
 
@@ -62,9 +75,16 @@ provider limits, and deployment configuration.
 
 ## Browser calls
 
-The full-duplex browser call control remains unavailable. Voice-note replies are
-the supported speech-output path while Chatterbox is CPU-hosted and while
-latency and concurrency are still being evaluated.
+Active subscribers can choose **Call Jason** in the web header. The call records
+one question at a time, then plays the Chatterbox Jason reply and listens again.
+Pause after a question or choose **Send question**. Choose **Speak now** to stop
+playback and ask another question. **End call** releases the microphone, stops
+playback, and cancels the browser's pending request.
+
+If autoplay is blocked, **Play reply** resumes the existing audio without a new
+mentor request. If synthesis fails, the answer remains available as text in chat.
+Calls use the existing authenticated voice-note service and usage limits. They
+are turn-based; streaming and simultaneous listening/speaking are not enabled.
 
 ## Next limits
 
@@ -72,6 +92,9 @@ latency and concurrency are still being evaluated.
 - Evaluate transcription quality on real subscriber recordings and Day Trade
   Ideas terminology.
 - Evaluate Chatterbox latency and concurrency before enabling full-duplex calls.
+- Complete real-device microphone and Jason voice-quality acceptance. Automated
+  desktop/mobile browser checks and call lifecycle tests pass; see
+  `docs/VOICE_CALL_TESTING.md`.
 
 Per-subscriber daily voice limits, duration-based cost accounting, and the usage
 ledger are implemented.

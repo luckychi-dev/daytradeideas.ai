@@ -7,6 +7,8 @@ interface TopBarProps {
   telegramBotUrl: string;
   canLogout: boolean;
   showCall: boolean;
+  callDisabled: boolean;
+  onCall(): void;
   showTelegram: boolean;
   onLogout(): void;
 }
@@ -15,6 +17,8 @@ export function TopBar({
   telegramBotUrl,
   canLogout,
   showCall,
+  callDisabled,
+  onCall,
   showTelegram,
   onLogout,
 }: TopBarProps) {
@@ -65,14 +69,15 @@ export function TopBar({
       <div className="top-actions">
         {showCall ? (
           <button
-            className="call-button call-button-unavailable"
+            className="call-button"
             type="button"
-            aria-label="Voice call unavailable"
-            title="Voice calls are still in progress"
-            disabled
+            aria-label="Start voice call with Jason"
+            title="Talk to Jason"
+            disabled={callDisabled}
+            onClick={onCall}
           >
             <PhoneIcon />
-            <span>Call unavailable</span>
+            <span>Call Jason</span>
           </button>
         ) : null}
         {showTelegram ? (

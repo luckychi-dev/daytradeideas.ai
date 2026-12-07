@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 
 const extensions = new Set([
-  ".ts", ".tsx", ".js", ".mjs", ".cjs", ".php", ".json", ".sql", ".yml", ".yaml",
+  ".ts", ".tsx", ".js", ".mjs", ".cjs", ".php", ".py", ".json", ".sql", ".yml", ".yaml",
 ]);
 const ignored = /(?:^|\/)(?:node_modules|dist|coverage)\/|pnpm-lock\.yaml$/;
 const files = execFileSync("rg", [

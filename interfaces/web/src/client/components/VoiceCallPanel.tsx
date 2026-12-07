@@ -1,39 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { WebApiError } from "../api.js";
-import { speak, startRecording, type ActiveRecorder, type RecordedAudio } from "../media.js";
+import type { RecordedAudio } from "../media.js";
 import { MicIcon, PhoneIcon } from "../icons.js";
-import type { ChatSource } from "../types.js";
+import { VoiceCallSession, type CallReply, type CallState } from "../voice-call.js";
 import { MentorAvatar } from "./MentorAvatar.js";
 
 interface VoiceCallPanelProps {
   active: boolean;
   onClose(): void;
-  onTurn(audio: RecordedAudio): Promise<{
-    text: string;
-    transcript: string;
-    sources: ChatSource[];
-  }>;
+  onTurn(audio: RecordedAudio, signal: AbortSignal): Promise<CallReply>;
 }
-
-type CallState = "starting" | "listening" | "thinking" | "speaking" | "ready" | "error";
 
 const statusCopy: Record<CallState, string> = {
   starting: "Connecting your microphone…",
   listening: "Listening…",
-  thinking: "Jason is reviewing your question…",
+  thinking: "Jason is preparing your voice reply…",
   speaking: "Jason is speaking…",
   ready: "Tap below when you are ready to speak.",
+  playbackBlocked: "Jason's reply is ready to play.",
   error: "The voice call could not continue.",
 };
-
-function callError(caught: unknown): string {
-  if (!(caught instanceof WebApiError)) return "Please end the call and try again.";
-  if (caught.code === "daily_voice_limit_reached") return "You have reached today's voice limit.";
-  if (caught.code === "voice_transcription_unavailable") return "Voice calls are not configured yet.";
-  if (caught.code === "subscriber_not_allowed") return "Please verify your subscription to continue.";
-  if (caught.code === "monthly_budget_reached") return "The mentor has reached its service budget.";
-  return "Please end the call and try again.";
-}
 
 function callDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -44,17 +29,22 @@ export function VoiceCallPanel({ active, onClose, onTurn }: VoiceCallPanelProps)
   const [state, setState] = useState<CallState>("starting");
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
-  const recorderRef = useRef<ActiveRecorder | null>(null);
-  const generationRef = useRef(0);
+  const sessionRef = useRef<VoiceCallSession | null>(null);
+  const turnRef = useRef(onTurn);
+
+  useEffect(() => { turnRef.current = onTurn; }, [onTurn]);
 
   useEffect(() => {
     if (!active) return;
-    const generation = ++generationRef.current;
-    void beginTurn(generation);
+    const session = new VoiceCallSession({
+      onTurn: (audio, signal) => turnRef.current(audio, signal),
+      onChange: (next, message) => { setState(next); setError(message); },
+    });
+    sessionRef.current = session;
+    session.start();
     return () => {
-      generationRef.current += 1;
-      recorderRef.current?.cancel();
-      window.speechSynthesis?.cancel();
+      session.stop();
+      sessionRef.current = null;
     };
   }, [active]);
 
@@ -70,54 +60,15 @@ export function VoiceCallPanel({ active, onClose, onTurn }: VoiceCallPanelProps)
     return () => window.clearInterval(timer);
   }, [active]);
 
-  async function beginTurn(generation = generationRef.current) {
-    if (!active || generation !== generationRef.current) return;
-    setState("starting");
-    setError("");
-    try {
-      const recorder = await startRecording({
-        autoStopSilence: true,
-        maxMs: 20_000,
-        noSpeechMs: 12_000,
-        silenceMs: 1100,
-      });
-      if (!active || generation !== generationRef.current) {
-        recorder.cancel();
-        return;
-      }
-      recorderRef.current = recorder;
-      setState("listening");
-      const audio = await recorder.done;
-      recorderRef.current = null;
-      if (!active || generation !== generationRef.current) return;
-      if (!audio) {
-        setState("ready");
-        return;
-      }
-      setState("thinking");
-      const response = await onTurn(audio);
-      if (!active || generation !== generationRef.current) return;
-      setState("speaking");
-      await speak(response.text);
-      if (!active || generation !== generationRef.current) return;
-      void beginTurn(generation);
-    } catch (caught) {
-      if (!active || generation !== generationRef.current) return;
-      setState("error");
-      setError(callError(caught));
-    }
-  }
-
   function endCall() {
-    generationRef.current += 1;
-    recorderRef.current?.cancel();
-    window.speechSynthesis?.cancel();
+    sessionRef.current?.stop();
     onClose();
   }
 
   if (!active) return null;
   return (
-    <div className="call-overlay" role="dialog" aria-modal="true" aria-label="Voice call">
+    <div className="call-overlay" role="dialog" aria-modal="true" aria-label="Voice call"
+      onKeyDown={(event) => { if (event.key === "Escape") endCall(); }}>
       <section className={`call-card call-state-${state}`}>
         <header className="call-topbar">
           <span className="call-live"><i /> In call</span>
@@ -138,11 +89,26 @@ export function VoiceCallPanel({ active, onClose, onTurn }: VoiceCallPanelProps)
         </div>
         <footer className="call-controls">
           {state === "ready" || state === "error" ? (
-            <button className="call-retry" type="button" onClick={() => void beginTurn()}>
+            <button className="call-retry" type="button" onClick={() => sessionRef.current?.start()}>
               <MicIcon /> <span>Start speaking</span>
             </button>
           ) : null}
-          <button className="call-end" type="button" onClick={endCall}>
+          {state === "listening" ? (
+            <button className="call-retry" type="button" onClick={() => sessionRef.current?.finishQuestion()}>
+              <MicIcon /> <span>Send question</span>
+            </button>
+          ) : null}
+          {state === "speaking" ? (
+            <button className="call-retry" type="button" onClick={() => sessionRef.current?.start()}>
+              <MicIcon /> <span>Speak now</span>
+            </button>
+          ) : null}
+          {state === "playbackBlocked" ? (
+            <button className="call-retry" type="button" onClick={() => sessionRef.current?.resumePlayback()}>
+              <span>Play reply</span>
+            </button>
+          ) : null}
+          <button className="call-end" type="button" onClick={endCall} autoFocus>
             <PhoneIcon size={28} />
             <span>End call</span>
           </button>

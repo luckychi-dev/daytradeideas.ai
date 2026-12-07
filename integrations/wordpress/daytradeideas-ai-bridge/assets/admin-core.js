@@ -16,13 +16,61 @@
     }[character]));
   }
 
-  async function request(path, options) {
+  function friendlyError(error) {
+    const message = error && error.message ? error.message : "Request failed.";
+    if (/not a valid JSON response/i.test(message)) {
+      return new Error(
+        "WordPress returned an HTML error page instead of JSON. Reload the page and try again. " +
+        "If it keeps happening, check WP Mail Logging and the hosting error log."
+      );
+    }
+    if (error && (error.data?.status === 401 || error.data?.status === 403)) {
+      return new Error("Your WordPress session has expired. Reload the page and sign in again.");
+    }
+    return error instanceof Error ? error : new Error(message);
+  }
+
+  async function apiFetch(options) {
+    const method = options.method || "GET";
+    const attempts = method === "GET" ? 3 : 1;
+    let lastError;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        return await wp.apiFetch({
+          ...options,
+          headers: {
+            Accept: "application/json",
+            "X-WP-Nonce": config.nonce,
+            ...(options.headers || {}),
+          },
+        });
+      } catch (error) {
+        lastError = error;
+        const retryable = method === "GET" && /not a valid JSON response/i.test(
+          error && error.message ? error.message : ""
+        );
+        if (!retryable || attempt === attempts - 1) break;
+        await new Promise((resolve) => window.setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    }
+    throw friendlyError(lastError);
+  }
+
+  function request(path, options) {
     const settings = options || {};
-    return wp.apiFetch({
+    return apiFetch({
       path: "/dtiai/v1/admin-proxy" + path,
       method: settings.method || "GET",
       data: settings.data,
-      headers: { "X-WP-Nonce": config.nonce },
+    });
+  }
+
+  function direct(path, options) {
+    const settings = options || {};
+    return apiFetch({
+      path,
+      method: settings.method || "GET",
+      data: settings.data,
     });
   }
 
@@ -98,6 +146,7 @@
 
   window.DTIAIAdmin = {
     request,
+    direct,
     notify,
     esc,
     money,

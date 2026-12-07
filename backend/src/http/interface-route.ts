@@ -4,6 +4,7 @@ import type { AuthService } from "../domain/auth-service.js";
 import type { CompanionService } from "../domain/companion-service.js";
 import type { PublicSupportPort } from "../domain/public-support-service.js";
 import type {
+  ConversationHistoryRepository,
   TranscriptionProvider,
   UsageRepository,
   VerificationRateLimitRepository,
@@ -17,6 +18,7 @@ import type { SubscriberIdentity } from "../domain/types.js";
 import type { UsagePolicyService } from "../domain/usage-policy.js";
 import { registerAuthRoutes } from "./auth-routes.js";
 import { registerConversationRoutes } from "./conversation-routes.js";
+import { registerConversationHistoryRoutes } from "./conversation-history-routes.js";
 import { registerSupportRoute } from "./support-route.js";
 import { registerMemoryRoutes } from "./memory-routes.js";
 import { registerFeedbackRoutes } from "./feedback-routes.js";
@@ -43,6 +45,7 @@ export interface InterfaceRouteDependencies {
   memory: MemoryRepository;
   feedback: FeedbackRepository;
   rateLimits: VerificationRateLimitRepository;
+  conversations: ConversationHistoryRepository;
 }
 
 export async function registerInterfaceRoutes(
@@ -79,4 +82,9 @@ export async function registerInterfaceRoutes(
   await registerMemoryRoutes(app, dependencies.access, dependencies.memory);
   await registerFeedbackRoutes(app, dependencies.access, dependencies.feedback);
   await registerConversationRoutes(app, dependencies);
+  await registerConversationHistoryRoutes(
+    app,
+    dependencies.access,
+    dependencies.conversations,
+  );
 }

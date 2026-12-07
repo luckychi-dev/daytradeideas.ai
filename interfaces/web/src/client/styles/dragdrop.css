@@ -1,0 +1,29 @@
+.composer {
+  position: relative;
+}
+
+.composer.is-dragging {
+  border-color: #6ca1eb;
+  box-shadow:
+    0 0 0 4px rgba(19, 103, 232, 0.1),
+    0 12px 30px rgba(25, 65, 120, 0.12);
+}
+
+.image-drop-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 2px dashed #4b8ee8;
+  border-radius: 16px;
+  color: #155db7;
+  background: rgba(241, 247, 255, 0.96);
+  pointer-events: none;
+}
+
+.image-drop-overlay strong {
+  font-size: 13px;
+}

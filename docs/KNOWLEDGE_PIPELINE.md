@@ -9,8 +9,8 @@ The versioned knowledge folder remains unchanged:
 The controlled ingestion plan is in
 `backend/src/knowledge/source-plan.ts`. Only explicitly listed sources are
 read. Developer specifications and QA trackers are not treated as mentor
-knowledge. Canonical Rule Matrix v1.1 and approved KB04 v0.4 / KB05 v0.4 /
-KB06 v0.4 are the Round 3 release sources.
+knowledge. Canonical Rule Matrix v1.1 and approved KB04 v0.5 / KB05 v0.5 /
+KB06 v0.4 are the final Round 2 acceptance sources.
 
 ## Promotion policy
 
@@ -37,7 +37,7 @@ pnpm ingest:staging
 RETRIEVAL_TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter @daytrade/backend \
   test -- knowledge-retrieval-acceptance.test.ts
 pnpm --filter @daytrade/backend accept:round2
-pnpm --filter @daytrade/backend accept:round3
+pnpm --filter @daytrade/backend accept:round2-final
 ```
 
 Ingestion is idempotent. Stable chunk IDs combine the source key, chunk index,
@@ -59,11 +59,12 @@ instead of only the highest-ranked fragment.
 
 ## Release acceptance
 
-F01 and F02 must pass independently in fresh conversations after the approved
-knowledge has been ingested and the new build deployed. The retrieval
-acceptance test verifies that the live database stores and selects the
-approved switching-gap and Five Tools passages; it does not replace the live
-model conversation checks.
+The complete nine-case Round 2 regression suite must pass independently in
+fresh conversations after the approved knowledge has been ingested and the new
+build deployed. Its release gate requires all nine cases to pass, with no
+source-discipline failure in R05, R19, R39 or R40. The retrieval acceptance test
+verifies that the live database selects the approved switching-gap and Five
+Tools passages; it does not replace the live model conversation checks.
 
 ## Remaining work
 

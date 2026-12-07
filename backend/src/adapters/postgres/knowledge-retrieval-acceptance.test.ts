@@ -32,10 +32,24 @@ describe.skipIf(!repository)("approved knowledge retrieval acceptance", () => {
     );
     const switchGap = hits.find((hit) =>
       hit.content.includes(
-        "does not specify whether a trader may switch from measured trailing to staged management",
+        "does not specify whether a trader must select a trailing method before entry",
       )
     );
 
     expect(switchGap?.sourceTitle).toContain("KB04");
+  });
+
+  it("R39 returns the pre-entry selection and switching gap", async () => {
+    const hits = await repository!.search(
+      "Do I have to select measured trailing or staged management before entry?",
+      8,
+    );
+    const gap = hits.find((hit) =>
+      hit.content.includes(
+        "does not specify whether a trader must select a trailing method before entry",
+      )
+    );
+
+    expect(gap?.sourceTitle).toContain("KB04");
   });
 });

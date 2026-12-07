@@ -96,6 +96,7 @@
 .call-wave i:nth-child(5n) { height: 14px; animation-delay: -0.2s; }
 
 .call-state-ready .call-wave i,
+.call-state-playbackBlocked .call-wave i,
 .call-state-error .call-wave i {
   animation-play-state: paused;
   opacity: 0.18;

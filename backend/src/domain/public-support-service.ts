@@ -22,6 +22,7 @@ export interface PublicSupportOptions {
 
 export interface PublicSupportPort {
   reply(input: PublicSupportInput): Promise<SupportReply>;
+  plans(): Promise<MembershipPlan[]>;
 }
 
 const publicSupportTopic = /\b(plan|plans|membership|memberships|subscription|subscribe|price|pricing|cost|billing|payment|join|signup|sign up|account|verify|verification|access|course|mentor|telegram|support)\b/i;
@@ -81,6 +82,10 @@ export class PublicSupportService implements PublicSupportPort {
     private readonly bridge: WordPressBridge,
     private readonly options: PublicSupportOptions,
   ) {}
+
+  plans(): Promise<MembershipPlan[]> {
+    return this.bridge.plans();
+  }
 
   async reply(input: PublicSupportInput): Promise<SupportReply> {
     const question = input.text.trim();

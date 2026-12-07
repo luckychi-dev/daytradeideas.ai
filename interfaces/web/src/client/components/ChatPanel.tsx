@@ -1,38 +1,52 @@
-import { useEffect, useRef, useState } from "react";
-import { sendImage, sendMessage, sendVoice, WebApiError } from "../api.js";
-import type { PreparedImage, RecordedAudio } from "../media.js";
+import { useEffect, useState } from "react";
+import { sendImage, sendMessage, WebApiError } from "../api.js";
+import type { PreparedImage } from "../media.js";
 import type { ChatMessage } from "../types.js";
 import { Composer } from "./Composer.js";
-import { MentorAvatar } from "./MentorAvatar.js";
-import { MessageBubble } from "./MessageBubble.js";
+import { ConversationSidebar } from "./ConversationSidebar.js";
+import { MemoryPanel } from "./MemoryPanel.js";
+import { MessageList } from "./MessageList.js";
+import { ChatIcon, PlusIcon } from "../icons.js";
 import { chatError } from "../chat-errors.js";
+import { useConversationHistory } from "../useConversationHistory.js";
+import { useVoiceChat } from "../useVoiceChat.js";
+import { VoiceCallPanel } from "./VoiceCallPanel.js";
 
 interface ChatPanelProps {
-  verificationRequired: boolean;
   canUseMedia: boolean;
+  callActive: boolean;
+  onCallClose(): void;
+  onCallBusyChange(busy: boolean): void;
   initialMessages?: ChatMessage[];
   onAuthenticationRequired(): void;
 }
 
 export function ChatPanel({
-  verificationRequired,
   canUseMedia,
+  callActive,
+  onCallClose,
+  onCallBusyChange,
   initialMessages = [],
   onAuthenticationRequired,
 }: ChatPanelProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
-  const audioUrlsRef = useRef<string[]>([]);
+  const [composerBusy, setComposerBusy] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const thread = useConversationHistory(handleError);
+  const messages = thread.messages.length === 0 && initialMessages.length > 0
+    ? initialMessages : thread.messages;
+  const processVoice = useVoiceChat(
+    thread.appendMessages,
+    (busy) => { setSending(busy); if (busy) setError(""); },
+    handleError,
+  );
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, sending]);
-
-  useEffect(() => () => {
-    audioUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-  }, []);
+    onCallBusyChange(sending || composerBusy);
+    return () => onCallBusyChange(false);
+  }, [sending, composerBusy, onCallBusyChange]);
 
   function handleError(caught: unknown) {
     if (caught instanceof WebApiError && caught.code === "subscriber_not_allowed") {
@@ -47,7 +61,7 @@ export function ChatPanel({
     plans?: ChatMessage["plans"];
   }) {
     if (!response.text?.trim()) throw new WebApiError("empty_response");
-    setMessages((current) => [
+    thread.setMessages((current) => [
       ...current,
       {
         id: `assistant-${request}`,
@@ -61,15 +75,19 @@ export function ChatPanel({
 
   async function submitText(question: string) {
     if (sending) return;
+    const conversationId = thread.activeId ?? (await thread.startNew())?.id;
+    if (!conversationId) return;
     const request = crypto.randomUUID();
-    setMessages((current) => [
+    thread.setMessages((current) => [
       ...current,
       { id: `user-${request}`, role: "user", text: question },
     ]);
     setSending(true);
     setError("");
     try {
-      appendReply(request, await sendMessage(question));
+      const response = await sendMessage(question, conversationId);
+      appendReply(request, response);
+      await thread.recordResponse(response.conversationId);
     } catch (caught) {
       handleError(caught);
     } finally {
@@ -79,9 +97,11 @@ export function ChatPanel({
 
   async function submitImage(image: PreparedImage, text: string) {
     if (sending) return;
+    const conversationId = thread.activeId ?? (await thread.startNew())?.id;
+    if (!conversationId) return;
     const request = crypto.randomUUID();
     const question = text || "Review this trading chart.";
-    setMessages((current) => [
+    thread.setMessages((current) => [
       ...current,
       {
         id: `user-${request}`,
@@ -93,7 +113,9 @@ export function ChatPanel({
     setSending(true);
     setError("");
     try {
-      appendReply(request, await sendImage(image, question));
+      const response = await sendImage(image, question, conversationId);
+      appendReply(request, response);
+      await thread.recordResponse(response.conversationId);
     } catch (caught) {
       handleError(caught);
     } finally {
@@ -101,86 +123,75 @@ export function ChatPanel({
     }
   }
 
-  async function processVoice(audio: RecordedAudio) {
-    const request = crypto.randomUUID();
-    setSending(true);
-    setError("");
+  async function submitVoice(audio: Parameters<typeof processVoice>[0]) {
+    const conversationId = thread.activeId ?? (await thread.startNew())?.id;
+    if (!conversationId) return;
     try {
-      const response = await sendVoice(audio);
-      if (!response.text?.trim() || !response.transcript?.trim()) {
-        throw new WebApiError("empty_response");
-      }
-      const audioUrl = URL.createObjectURL(audio.blob);
-      audioUrlsRef.current.push(audioUrl);
-      setMessages((current) => [
-        ...current,
-        {
-          id: `user-${request}`,
-          role: "user",
-          text: response.transcript,
-          audioUrl,
-        },
-        {
-          id: `assistant-${request}`,
-          role: "assistant",
-          text: response.text,
-          sources: response.sources,
-          ...(response.voiceNote
-            ? {
-                audioUrl:
-                  `data:${response.voiceNote.mimeType};base64,${response.voiceNote.audioBase64}`,
-              }
-            : {}),
-        },
-      ]);
-      return response;
-    } catch (caught) {
-      handleError(caught);
-      throw caught;
-    } finally {
-      setSending(false);
+      const response = await processVoice(audio, undefined, conversationId);
+      await thread.recordResponse(response.conversationId);
+    } catch {
+      // The shared voice handler has already surfaced the error in the composer.
     }
   }
+
+  async function submitCallTurn(
+    audio: Parameters<typeof processVoice>[0],
+    signal: AbortSignal,
+  ) {
+    const conversationId = thread.activeId ?? (await thread.startNew())?.id;
+    if (!conversationId) throw new WebApiError("conversation_unavailable");
+    const response = await processVoice(audio, signal, conversationId);
+    await thread.recordResponse(response.conversationId);
+    return response.voiceNote ? { voiceNote: response.voiceNote } : {};
+  }
+
+  const activeTitle = thread.conversations.find(
+    (conversation) => conversation.id === thread.activeId,
+  )?.title ?? "New conversation";
+  const interactionsDisabled = sending || callActive || thread.loading || thread.creating;
 
   return (
-    <div className="chat-panel">
-      <div className={`message-list ${messages.length === 0 ? "message-list-empty" : ""}`} aria-live="polite">
-        {messages.length === 0 ? (
-          <section className="empty-state">
-            <MentorAvatar size="large" />
-            <h1>Jason Sen AI Mentor</h1>
-            <p>
-              I can answer membership questions, explain the available plans and help
-              with joining or account access. Trading mentorship requires an active
-              subscription.
-            </p>
-          </section>
-        ) : messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            showVerification={verificationRequired && message.role === "assistant"}
-            onVerify={onAuthenticationRequired}
-          />
-        ))}
-        {sending ? (
-          <div className="thinking" aria-label="AI mentor is thinking">
-            <span /><span /><span />
-          </div>
-        ) : null}
-        <div ref={endRef} />
-      </div>
-
-      {error ? <p className="chat-error" role="alert">{error}</p> : null}
-      <Composer
-        canUseMedia={canUseMedia}
-        disabled={sending}
-        onSendText={submitText}
-        onSendImage={submitImage}
-        onSendVoice={async (audio) => { await processVoice(audio); }}
-        onAuthenticationRequired={onAuthenticationRequired}
+    <div className="chat-workspace">
+      <ConversationSidebar
+        conversations={thread.conversations}
+        activeId={thread.activeId}
+        open={sidebarOpen}
+        creating={thread.creating}
+        disabled={interactionsDisabled}
+        onClose={() => setSidebarOpen(false)}
+        onNew={() => { void thread.startNew(); setSidebarOpen(false); }}
+        onSelect={(id) => { void thread.open(id); setSidebarOpen(false); }}
+        onOpenMemory={() => { setSidebarOpen(false); setMemoryOpen(true); }}
       />
-      <p className="composer-note">Educational guidance only. No trade execution.</p>
+      <div className="chat-panel">
+        <div className="mobile-chat-bar">
+          <button type="button" aria-label="Open conversation history" onClick={() => setSidebarOpen(true)}>
+            <ChatIcon />
+          </button>
+          <strong>{activeTitle}</strong>
+          <button type="button" aria-label="Start a new conversation" disabled={interactionsDisabled} onClick={() => void thread.startNew()}>
+            <PlusIcon />
+          </button>
+        </div>
+        <MessageList messages={messages} sending={sending} />
+        {error ? <p className="chat-error" role="alert">{error}</p> : null}
+        <Composer
+          canUseMedia={canUseMedia}
+          disabled={interactionsDisabled}
+          onBusyChange={setComposerBusy}
+          onSendText={submitText}
+          onSendImage={submitImage}
+          onSendVoice={submitVoice}
+          onAuthenticationRequired={onAuthenticationRequired}
+        />
+        <VoiceCallPanel
+          active={canUseMedia && callActive}
+          onClose={onCallClose}
+          onTurn={submitCallTurn}
+        />
+        <p className="composer-note">Educational guidance only. No trade execution.</p>
+      </div>
+      <MemoryPanel open={memoryOpen} onClose={() => setMemoryOpen(false)} />
     </div>
   );
 }

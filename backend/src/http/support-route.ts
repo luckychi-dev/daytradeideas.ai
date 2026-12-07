@@ -25,6 +25,26 @@ export async function registerSupportRoute(
   app: FastifyInstance,
   dependencies: SupportRouteDependencies,
 ): Promise<void> {
+  app.post("/v1/internal/plans", async (request, reply) => {
+    try {
+      const plans = await dependencies.support.plans();
+      return {
+        plans: plans.map((plan) => ({
+          productId: plan.productId,
+          name: plan.name,
+          price: plan.price,
+          currency: plan.currency,
+          billingPeriod: plan.billingPeriod,
+          billingInterval: plan.billingInterval,
+          purchaseUrl: plan.purchaseUrl,
+        })),
+      };
+    } catch {
+      request.log.warn("Membership plan catalog unavailable.");
+      return reply.code(502).send({ error: "plans_unavailable" });
+    }
+  });
+
   app.post("/v1/internal/support-chat", async (request, reply) => {
     const parsed = schema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid_request" });

@@ -51,6 +51,9 @@ services:
       BACKEND_URL: http://backend:3000
       PUBLIC_BASE_URL: https://api.ai.daytradeideas.co.uk/telegram
       TELEGRAM_BOT_URL: https://t.me/jasonsenaibot
+    volumes:
+      - telegram-delivery:/app/data/telegram
+    stop_grace_period: 180s
     ports:
       - "127.0.0.1:3101:3001"
     depends_on:
@@ -89,3 +92,4 @@ services:
 
 volumes:
   daytrade-ai-postgres:
+  telegram-delivery:

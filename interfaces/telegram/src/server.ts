@@ -1,9 +1,9 @@
 import Fastify, { type FastifyInstance } from "fastify";
-import type { TelegramHandler } from "./handler.js";
+import type { TelegramUpdateHandler } from "./delivery-queue.js";
 import { registerTelegramRoute } from "./webhook-route.js";
 
 export function buildTelegramServer(
-  handler: TelegramHandler,
+  handler: TelegramUpdateHandler,
   webhookSecret: string,
 ): FastifyInstance {
   const app = Fastify({

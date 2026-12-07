@@ -33,7 +33,7 @@ describe("ChatterboxSpeechProvider", () => {
     vi.stubGlobal("fetch", fetchMock);
     const provider = new ChatterboxSpeechProvider(options);
 
-    await expect(provider.synthesize("Use **defined risk**.")).resolves.toEqual({
+    await expect(provider.synthesize("Use **defined risk**. Breakeven after 1R, target 2.5R.")).resolves.toEqual({
       audio: new Uint8Array([79, 103, 103, 83]),
       mimeType: "audio/ogg",
       model: "chatterbox-opus",
@@ -50,11 +50,12 @@ describe("ChatterboxSpeechProvider", () => {
       cookie: "voice_session=token",
     });
     expect(JSON.parse(String(speech?.body))).toMatchObject({
-      text: "Use defined risk.",
+      text: "Use defined risk. Breakeven after 1 risk unit, target 2.5 risk units.",
       voice_mode: "clone",
       reference_audio_filename: "recording-123.wav",
       output_format: "opus",
       split_text: true,
+      chunk_size: 450,
     });
   });
 

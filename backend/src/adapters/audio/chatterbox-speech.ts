@@ -11,6 +11,7 @@ export interface ChatterboxSpeechOptions {
   voiceMode: "clone" | "predefined";
   voiceId: string;
   timeoutMs: number;
+  chunkSize?: number;
 }
 
 const referenceVoiceSchema = z.object({
@@ -22,6 +23,8 @@ function speechText(text: string): string {
   return text
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_#>`]/g, "")
+    .replace(/\b(\d+(?:\.\d+)?)R\b/g, (_, value: string) =>
+      `${value} risk ${Number(value) === 1 ? "unit" : "units"}`)
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -103,6 +106,7 @@ export class ChatterboxSpeechProvider implements SpeechProvider {
           : { predefined_voice_id: voiceId }),
         output_format: "opus",
         split_text: true,
+        chunk_size: this.options.chunkSize ?? 450,
         stream: false,
       }),
       signal: AbortSignal.timeout(this.options.timeoutMs),

@@ -1,4 +1,4 @@
-const CACHE_NAME = "jason-ai-shell-v13";
+const CACHE_NAME = "jason-ai-shell-v15";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",

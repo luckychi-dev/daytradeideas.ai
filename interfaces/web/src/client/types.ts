@@ -17,8 +17,48 @@ export interface ChatMessage {
   text: string;
   imageUrl?: string;
   audioUrl?: string;
+  autoPlayAudio?: boolean;
   sources?: ChatSource[];
   plans?: PlanLink[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  lastMessageAt: string;
+  messageCount: number;
+}
+
+export interface ConversationMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+export type MemoryCategory =
+  | "preference"
+  | "plan_setting"
+  | "learning_goal"
+  | "self_reported_habit";
+
+export interface MemoryItem {
+  id: string;
+  category: MemoryCategory;
+  content: string;
+  origin: string;
+  reviewAfter: string | null;
+  updatedAt: string;
+}
+
+export interface MemoryStatus {
+  settings: {
+    enabled: boolean;
+    consentVersion: string | null;
+    consentedAt: string | null;
+  };
+  items: MemoryItem[];
 }
 
 export interface VoiceNote {
@@ -42,11 +82,6 @@ export interface PlanLink {
 export interface VerifyResult {
   verified: true;
   active: boolean;
-  support?: {
-    text: string;
-    sources: ChatSource[];
-    plans: PlanLink[];
-  };
 }
 
 export interface SessionData {

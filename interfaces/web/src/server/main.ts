@@ -1,6 +1,6 @@
 import "./env-file.js";
 import { fileURLToPath } from "node:url";
-import { WebBackendClient } from "./backend-client.js";
+import { WebBackendClient } from "./web-backend-client.js";
 import { BackendSpeechClient } from "./speech-backend-client.js";
 import { AuthRateLimiter } from "./auth-rate-limit.js";
 import { loadWebConfig } from "./config.js";

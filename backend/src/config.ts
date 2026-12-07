@@ -52,6 +52,8 @@ const configSchema = z.object({
   OPENAI_TRANSCRIBE_MODEL: z.string().min(1).default("gpt-4o-mini-transcribe"),
   OPENAI_STT_COST_PER_MINUTE: z.coerce.number().nonnegative().default(0.003),
   VOICE_OUTPUT_PROVIDER: z.enum(["disabled", "chatterbox"]).default("disabled"),
+  VOICE_ANSWER_MAX_WORDS: z.coerce.number().int().min(30).max(200).default(40),
+  CHATTERBOX_TTS_CHUNK_SIZE: z.coerce.number().int().min(50).max(500).default(450),
   CHATTERBOX_BASE_URL: z.string().url()
     .default("https://voiceclone.altoret.com"),
   CHATTERBOX_PASSCODE: z.preprocess(
@@ -95,7 +97,7 @@ const configSchema = z.object({
   TELEGRAM_ALLOWED_USER_IDS: csvIds,
   CONVERSATION_HISTORY_LIMIT: z.coerce.number().int().positive().max(100).default(20),
   KNOWLEDGE_RESULT_LIMIT: z.coerce.number().int().positive().max(20).default(8),
-  KNOWLEDGE_VERSION: z.string().min(1).default("round3-corrections-1.0"),
+  KNOWLEDGE_VERSION: z.string().min(1).default("round2-final-acceptance-1.0"),
   SUBSCRIPTION_RECONCILE_INTERVAL_MINUTES: z.coerce.number().int().min(5).default(30),
 }).superRefine((config, context) => {
   if (config.VOICE_OUTPUT_PROVIDER !== "chatterbox") return;

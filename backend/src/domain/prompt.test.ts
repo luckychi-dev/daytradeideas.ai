@@ -44,7 +44,10 @@ describe("mentor answer voice", () => {
       "Never define, explain or elaborate a named trading method",
     );
     expect(systemPrompt).toContain(
-      "methodology does not specify whether switching is permitted or prohibited",
+      "does not specify whether a trader must select a trailing method before entry",
+    );
+    expect(systemPrompt).toContain(
+      "whether a trader may switch methods during an open trade",
     );
     expect(systemPrompt).toContain(
       "Do not infer a shared market driver or correlation from instrument names",

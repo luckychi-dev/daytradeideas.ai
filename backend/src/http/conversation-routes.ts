@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AccessService } from "../domain/access-service.js";
 import type { CompanionService } from "../domain/companion-service.js";
 import type {
+  ConversationHistoryRepository,
   SpeechProvider,
   TranscriptionProvider,
   UsageRepository,
@@ -23,6 +24,8 @@ const chatSchema = z.object({
   identity: identitySchema,
   text: z.string().min(1).max(8000),
   requestId: z.string().min(1).max(200),
+  conversationId: z.string().uuid().optional(),
+  responseStyle: z.literal("spoken").optional(),
 });
 const tradeSchema = z.object({
   identity: identitySchema,
@@ -65,6 +68,7 @@ export interface ConversationRouteDependencies {
   speech?: SpeechProvider | undefined;
   speechCostPerThousandChars: number;
   requests: RequestCoordinator;
+  conversations: ConversationHistoryRepository;
 }
 
 export async function registerConversationRoutes(
@@ -89,8 +93,13 @@ export async function registerConversationRoutes(
             subscriber,
             text: parsed.data.text,
             requestId: parsed.data.requestId,
+            ...(parsed.data.conversationId
+              ? { conversationId: parsed.data.conversationId }
+              : {}),
+            responseStyle: parsed.data.responseStyle,
           });
           return {
+            conversationId: response.conversationId,
             text: response.text,
             sources: response.sources.map((source) => ({
               sourceId: source.sourceId,

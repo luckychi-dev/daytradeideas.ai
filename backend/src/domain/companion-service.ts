@@ -14,11 +14,19 @@ import type {
   UsageRepository,
 } from "./ports.js";
 import type { ChatReply, Subscriber } from "./types.js";
+import { spokenAnswerMessages } from "./response-style.js";
+import {
+  correctVoiceCapabilityAnswer, voiceCapabilityMessages, VOICE_CAPABILITY_VERSION,
+} from "./voice-capability.js";
 
 export interface ChatInput {
   subscriber: Subscriber;
   text: string;
   requestId: string;
+  conversationId?: string;
+  conversationTitle?: string;
+  modelText?: string;
+  responseStyle?: "spoken" | undefined;
 }
 
 export interface CompanionOptions {
@@ -29,6 +37,8 @@ export interface CompanionOptions {
   inputCostPerMillionUsd?: number;
   outputCostPerMillionUsd?: number;
   knowledgeVersion?: string;
+  voiceAnswerMaxWords?: number;
+  voiceOutputEnabled?: boolean;
 }
 
 export class CompanionService {
@@ -48,24 +58,33 @@ export class CompanionService {
     const question = input.text.trim();
     if (!question) throw new Error("Message text is empty.");
     if (question.length > 8000) throw new Error("Message exceeds the 8,000-character limit.");
+    const modelQuestion = input.modelText?.trim() || question;
+    if (modelQuestion.length > 8000) {
+      throw new Error("Message exceeds the 8,000-character limit.");
+    }
 
-    const sourcesPromise = this.knowledge.search(question, this.options.knowledgeLimit);
+    const sourcesPromise = this.knowledge.search(modelQuestion, this.options.knowledgeLimit);
     const memoryPromise = this.memory?.activeContext(input.subscriber.id).catch(() => null);
     const conversation = await this.conversations.loadRecent(
       input.subscriber.id,
       input.subscriber.interfaceKind,
       this.options.historyLimit,
+      input.conversationId,
     );
     const userWrite = this.conversations.appendMessage(
       conversation.conversationId,
       input.subscriber.id,
       "user",
       question,
+      {
+        ...(modelQuestion !== question ? { modelContent: modelQuestion } : {}),
+        ...(input.conversationTitle ? { title: input.conversationTitle } : { title: question }),
+      },
     );
 
     const [assessment, memoryContext, sources] = await Promise.all([
       this.assessments
-        ? this.assessments.analyze(question, conversation.turns)
+        ? this.assessments.analyze(modelQuestion, conversation.turns)
         : Promise.resolve(null),
       memoryPromise ?? Promise.resolve(null),
       sourcesPromise,
@@ -89,18 +108,23 @@ export class CompanionService {
         requestId: `${input.requestId}-assessment`,
       });
     }
+    const messages = voiceCapabilityMessages(buildModelMessages(
+      modelQuestion,
+      conversation.turns,
+      sources,
+      assessment?.context,
+      memoryContext,
+    ), this.options.voiceOutputEnabled);
     const result = await this.model.complete({
-      messages: buildModelMessages(
-        question,
-        conversation.turns,
-        sources,
-        assessment?.context,
-        memoryContext,
-      ),
+      messages: input.responseStyle === "spoken"
+        ? spokenAnswerMessages(messages, this.options.voiceAnswerMaxWords ?? 40)
+        : messages,
       maxOutputTokens: this.options.maxOutputTokens,
     });
 
-    const answer = sanitizeMentorAnswer(result.text);
+    const sanitized = sanitizeMentorAnswer(result.text);
+    const answer = this.options.voiceOutputEnabled === true
+      ? correctVoiceCapabilityAnswer(sanitized) : sanitized;
     if (!answer) throw new Error("The model returned an empty answer.");
 
     const estimatedCostUsd =
@@ -131,7 +155,8 @@ export class CompanionService {
         model: result.model,
         provider: this.options.provider ?? "deepseek",
         sourceIds: sources.map((source) => source.id),
-        promptVersion: PROMPT_VERSION,
+        promptVersion: this.options.voiceOutputEnabled === undefined
+          ? PROMPT_VERSION : `${PROMPT_VERSION}/${VOICE_CAPABILITY_VERSION}`,
         knowledgeVersion: this.options.knowledgeVersion ?? "instruction-addendum-1.1",
         ruleEngineVersion: `${ENGINE_VERSION}/${RULE_VERSION}`,
         ...(assessment
@@ -146,6 +171,6 @@ export class CompanionService {
       }).catch(() => undefined) ?? Promise.resolve(),
     ]);
 
-    return { text: answer, sources };
+    return { conversationId: conversation.conversationId, text: answer, sources };
   }
 }

@@ -7,28 +7,10 @@ import {
 } from "./backend-client.js";
 import { registerWebRoutes } from "./routes.js";
 import { successfulSpeech } from "./speech-test-fixture.js";
+import { backend } from "./backend-test-fixture.js";
 
 const secret = "s".repeat(32);
-
-function backend(overrides: Partial<WebBackendPort> = {}): WebBackendPort {
-  return {
-    authStatus: async () => "verification_required",
-    requestCode: async () => {},
-    verifyCode: async () => ({ verified: true, active: true }),
-    claimAccount: async () => ({ verified: true, active: true }),
-    unbind: async () => {},
-    chat: async () => ({ text: "answer", sources: [] }),
-    chatVoice: async () => ({
-      text: "answer",
-      sources: [],
-      transcript: "question",
-      transcriptionModel: "test",
-    }),
-    chatImage: async () => ({ text: "chart answer", sources: [] }),
-    supportChat: async () => ({ text: "support", sources: [], plans: [] }),
-    ...overrides,
-  };
-}
+const conversationId = "00000000-0000-4000-8000-000000000001";
 
 async function setup(
   port: WebBackendPort,
@@ -63,6 +45,7 @@ describe("web API routes", () => {
 
   it("derives the backend identity from the cookie and a server request id", async () => {
     const chat = vi.fn<WebBackendPort["chat"]>(async () => ({
+      conversationId,
       text: "grounded answer",
       sources: [],
     }));
@@ -133,27 +116,31 @@ describe("web API routes", () => {
     await app.close();
   });
 
-  it("verifies an inactive email and returns plans in the same response", async () => {
-    const supportChat = vi.fn<WebBackendPort["supportChat"]>(async () => ({
-      text: "Choose a plan below.",
-      sources: [],
-      plans: [],
-    }));
+  it("returns the subscription catalog for an inactive account", async () => {
     const app = await setup(backend({
       verifyCode: async () => ({ verified: true, active: false }),
-      supportChat,
+      plans: async () => [{
+        productId: 22266,
+        name: "AI Mentor",
+        price: 31.5,
+        currency: "GBP",
+        billingPeriod: "month",
+        billingInterval: 1,
+        purchaseUrl: "https://example.com/ai-mentor",
+      }],
     }));
-    const response = await app.inject({
+    const verification = await app.inject({
       method: "POST",
       url: "/api/auth/verify-code",
       payload: { code: "123456" },
     });
+    const plans = await app.inject({ method: "GET", url: "/api/plans" });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      verified: true,
-      active: false,
-      support: { text: "Choose a plan below." },
+    expect(verification.statusCode).toBe(200);
+    expect(verification.json()).toEqual({ verified: true, active: false });
+    expect(plans.statusCode).toBe(200);
+    expect(plans.json()).toMatchObject({
+      plans: [{ name: "AI Mentor", purchaseUrl: "https://example.com/ai-mentor" }],
     });
     await app.close();
   });

@@ -1,0 +1,80 @@
+name: Deploy web interface
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/deploy-web.yml"
+      - "deploy/web/**"
+      - "interfaces/web/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test web interface
+        run: pnpm --filter @daytrade/web typecheck && pnpm --filter @daytrade/web test
+
+      - name: Build static site
+        run: |
+          pnpm --filter @daytrade/web build:client
+          cp deploy/web/namehero.htaccess interfaces/web/dist/client/.htaccess
+          tar -C interfaces/web/dist/client -czf "$RUNNER_TEMP/daytrade-web.tar.gz" .
+
+      - name: Deploy to NameHero
+        env:
+          CPANEL_HOST: ${{ vars.CPANEL_HOST }}
+          CPANEL_PORT: ${{ vars.CPANEL_PORT }}
+          CPANEL_USER: ${{ vars.CPANEL_USER }}
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$CPANEL_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$CPANEL_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+          cat "$RUNNER_TEMP/daytrade-web.tar.gz" |
+            ssh -T \
+              -i "$HOME/.ssh/id_ed25519" \
+              -p "$CPANEL_PORT" \
+              "$CPANEL_USER@$CPANEL_HOST" \
+              "set -eu
+               site='/home8/httpdayt/ai.daytradeideas.co.uk'
+               test -d \"\$site\"
+               tar -xzf - -C \"\$site\"
+               chmod -R u+rwX,go+rX \"\$site\""
+
+      - name: Verify production
+        run: |
+          curl --fail --silent --show-error https://ai.daytradeideas.co.uk/ > "$RUNNER_TEMP/index.html"
+          asset=$(grep -o '/assets/index-[^"]*\.js' "$RUNNER_TEMP/index.html" | head -1)
+          test -n "$asset"
+          curl --fail --silent --show-error "https://ai.daytradeideas.co.uk$asset" > /dev/null

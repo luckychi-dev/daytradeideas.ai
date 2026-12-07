@@ -49,16 +49,6 @@
     display: none;
   }
 
-  .call-button.call-button-unavailable {
-    width: auto;
-    padding: 0 10px;
-  }
-
-  .call-button.call-button-unavailable span {
-    display: inline;
-    font-size: 10px;
-  }
-
   .chat-panel {
     border-inline: 0;
   }
@@ -147,24 +137,15 @@
     margin-top: 42px;
   }
 
-  .auth-overlay {
-    padding: 0;
-    align-items: end;
+  .login-shell {
+    padding: 20px 14px max(24px, env(safe-area-inset-bottom));
   }
 
-  .auth-dialog {
+  .auth-card,
+  .subscription-card {
     width: 100%;
-    padding: 22px 18px max(22px, env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
-  }
-
-  .verify-prompt {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .verify-prompt button {
-    width: 100%;
+    padding: 24px 18px;
+    border-radius: 16px;
   }
 }
 

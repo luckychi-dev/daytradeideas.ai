@@ -6,6 +6,10 @@
   background: var(--surface);
 }
 
+.login-site-shell {
+  background: #f4f6f8;
+}
+
 .topbar {
   display: flex;
   align-items: center;

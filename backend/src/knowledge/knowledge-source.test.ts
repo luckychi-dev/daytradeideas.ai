@@ -32,9 +32,9 @@ describe("production teaching sources", () => {
     expect(SOURCE_PLAN.find((source) => source.key === "master-instructions")?.relativePath)
       .toContain("Master_Instructions_v1.1.docx");
     expect(SOURCE_PLAN.find((source) => source.key === "kb04")?.relativePath)
-      .toContain("KB04_Trade_Execution_and_Risk_Management_v0.4.docx");
+      .toContain("KB04_Trade_Execution_and_Risk_Management_v0.5.docx");
     expect(SOURCE_PLAN.find((source) => source.key === "kb05")?.relativePath)
-      .toContain("KB05_Trading_Psychology_v0.4.docx");
+      .toContain("KB05_Trading_Psychology_v0.5.docx");
   });
 
   it("contains the complete Five Pillars framework", async () => {
@@ -86,7 +86,9 @@ describe("production teaching sources", () => {
     expect(text).toContain("permission threshold, not an instruction to move immediately");
     expect(text).toContain("Partial exits are optional and plan-dependent");
     expect(text).toMatch(/do not require every target or remaining fragment to pass 1\.5:1/i);
-    expect(text).toMatch(/do not require one method to be selected before entry/i);
+    expect(text).toContain(
+      "does not establish a requirement to select measured trailing or staged management",
+    );
   });
 
   it("contains the addendum account-limit and re-entry clarifications", async () => {
@@ -100,11 +102,10 @@ describe("production teaching sources", () => {
   it("contains the Round 2 source-discipline corrections", async () => {
     const text = (await sourceText("kb04")).replace(/\s+/g, " ");
     expect(text).toContain(
-      "does not specify whether a trader may switch from measured trailing to staged management",
+      "does not specify whether a trader must select a trailing method before entry",
     );
-    expect(text).toContain(
-      "Do not present switching as either permitted or prohibited",
-    );
+    expect(text).toContain("whether a trader may switch methods during an open trade");
+    expect(text).toContain("Do not turn this gap into permission, prohibition");
     expect(text).not.toMatch(/keep the methods from being reassessed/i);
     expect(text).not.toMatch(/shared stop\/invalidation/i);
     expect(text).toContain(
@@ -122,7 +123,7 @@ describe("production teaching sources", () => {
   it("contains the consolidated Round 2 psychology corrections", async () => {
     const text = (await sourceText("kb05")).replace(/\s+/g, " ");
     expect(text).toContain(
-      "does not require a specific stop-management method to be selected before entry",
+      "does not specify whether a trader must select a trailing or stop-management method before entry",
     );
     expect(text).toContain(
       "The course recommends writing down the trading plan",
@@ -144,9 +145,7 @@ describe("production teaching sources", () => {
     expect(risk).toContain(
       "Do not introduce correlation statistics or claimed market behaviour",
     );
-    expect(risk).toContain(
-      "Do not recast that gap as permission, prohibition",
-    );
+    expect(risk).toContain("Do not turn this gap into permission, prohibition");
 
     const psychology = (await sourceText("kb05")).replace(/\s+/g, " ");
     expect(psychology).toContain(
@@ -155,5 +154,27 @@ describe("production teaching sources", () => {
     expect(psychology).toContain("fear and greed as primary emotions");
     expect(psychology).toMatch(/impatience.*perfectionism/i);
     expect(psychology).toContain("revenge trading in its own module");
+  });
+
+  it("contains the final Round 2 acceptance corrections", async () => {
+    const risk = (await sourceText("kb04")).replace(/\s+/g, " ");
+    expect(risk).toContain(
+      "does not specify whether a trader must select a trailing method before entry",
+    );
+    expect(risk).toContain(
+      "whether a trader may switch methods during an open trade",
+    );
+    expect(risk).toContain("1-2%");
+    expect(risk).not.toContain("0.5-2%");
+    expect(risk).toContain(
+      "A proposal exceeding remaining capacity is not itself an actual loss-limit breach",
+    );
+
+    const psychology = (await sourceText("kb05")).replace(/\s+/g, " ");
+    expect(psychology).toContain("fear and greed as primary emotions");
+    expect(psychology).toContain("Perfectionism:");
+    expect(psychology).toContain(
+      "self-check for this mentor, not quoted course wording",
+    );
   });
 });

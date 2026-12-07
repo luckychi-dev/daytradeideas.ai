@@ -1,9 +1,9 @@
 import type { TelegramClient } from "./client.js";
-import type { TelegramHandler } from "./handler.js";
+import type { TelegramUpdateHandler } from "./delivery-queue.js";
 
 export interface TelegramPollingOptions {
   client: TelegramClient;
-  handler: TelegramHandler;
+  handler: TelegramUpdateHandler;
   warn(data: unknown, message?: string): void;
 }
 

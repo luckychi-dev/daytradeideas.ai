@@ -4,15 +4,9 @@ import { MentorAvatar } from "./MentorAvatar.js";
 
 interface MessageBubbleProps {
   message: ChatMessage;
-  showVerification?: boolean;
-  onVerify?: () => void;
 }
 
-export function MessageBubble({
-  message,
-  showVerification = false,
-  onVerify,
-}: MessageBubbleProps) {
+export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const money = (price: number, currency: string) =>
     new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(price);
@@ -39,7 +33,7 @@ export function MessageBubble({
           <audio
             className="message-audio"
             controls
-            autoPlay={!isUser}
+            autoPlay={!isUser && message.autoPlayAudio !== false}
             playsInline
             preload="metadata"
             aria-label={isUser ? "Your voice note" : "Jason Sen voice reply"}
@@ -64,12 +58,6 @@ export function MessageBubble({
                 <b>View plan ↗</b>
               </a>
             ))}
-          </div>
-        ) : null}
-        {showVerification ? (
-          <div className="verify-prompt">
-            <span>Already subscribed? Verify your subscription to continue.</span>
-            <button type="button" onClick={onVerify}>Verify subscription</button>
           </div>
         ) : null}
       </div>

@@ -45,6 +45,20 @@ latency, and the most-cited knowledge sources for a period of 1–365 days.
 Unlinking preserves conversation history. Deletion cascades conversations,
 usage, memory, and audit records for that subscriber.
 
+## Manual email access
+
+The WordPress **Jason AI → Email access** tab manages subscription exceptions
+directly in WordPress; these routes are not proxied through the backend:
+
+- `GET /wp-json/dtiai/v1/admin/access?search=`
+- `POST /wp-json/dtiai/v1/admin/access`
+- `PATCH /wp-json/dtiai/v1/admin/access/:id`
+- `DELETE /wp-json/dtiai/v1/admin/access/:id`
+
+All four routes require `manage_options` and a WordPress REST nonce. Active
+records grant AI access without a WooCommerce membership. The optional
+`notify` flag sends the member the web and Telegram access instructions.
+
 ## Knowledge management
 
 - `GET /v1/admin/knowledge/documents`

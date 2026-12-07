@@ -64,6 +64,11 @@ An order, payment, or WooCommerce subscription status alone is not sufficient.
 
 The bot must never request a WordPress password.
 
+The web interface uses the same email and OTP verification, but a verified
+WordPress account may be signed in from several browsers at once. Each browser
+keeps a separate subscriber identity and conversation. Telegram remains
+single-chat because its external identity is the Telegram chat ID.
+
 Verification is rate-limited in layers:
 
 - Request-code: 5 requests per interface identity per 15 minutes.
@@ -122,11 +127,18 @@ active backend entitlement. A stale verified link is not permanent access.
   is available.
 - HMAC-authenticated request handling has been tested without sending an email.
 - The bridge secret is configured in WordPress and the backend environment.
-- The live plan endpoint returns the three current monthly subscription products
-  with prices and purchase URLs.
-- The backend URL remains unset until the backend has a public HTTPS address.
-- Outbound membership-change notifications remain disabled until the public
-  backend URL is configured.
+- The live plan endpoint returns the AI Mentor subscription product only. Its
+  current product is `Jason Sen's AI Mentor Bot` (ID 22266, slug `ai-mentor`).
+- The published `AI Mentor` membership plan (ID 22286) is tied to product
+  22266 and is the normal access path. Signal and course memberships do not
+  grant AI access. The product ID can be overridden with the
+  `DTIAI_AI_MENTOR_PRODUCT_ID` constant if the WordPress product is replaced.
+- The **Jason AI → Email access** tab manages manual email exceptions. Active
+  records are returned as a synthetic membership with `plan_id = 0`, so they
+  grant AI access without a WooCommerce subscription. Revoking or deleting a
+  record pushes a signed membership event to the backend.
+- The backend URL and bridge secret are configured, so membership-change
+  notifications are active.
 
 ## Public membership support
 

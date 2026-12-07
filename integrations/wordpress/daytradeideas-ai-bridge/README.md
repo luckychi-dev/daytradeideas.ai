@@ -21,17 +21,31 @@ timestamp + "\n" + nonce + "\n" + raw-json-body
 ```
 
 `request-code` issues a six-digit email code when the email belongs to a
-WordPress user. Active membership is not required to verify ownership of the
-email. The code expires after ten minutes, and unknown emails still receive a
-generic response.
+WordPress user or has an active manual access record. An active membership is
+not required to verify ownership of the email. The code expires after ten
+minutes, and unknown emails still receive a generic response.
 
 `verify-code` returns the WordPress user ID, normalized email, and current active
-membership metadata only after the OTP succeeds. An empty membership list means
-the email is verified but the account has no active subscription.
+AI Mentor membership metadata only after the OTP succeeds. Manual access appears
+as a synthetic membership with `plan_id = 0`. An empty membership list means the
+email is verified but the account has no active AI Mentor subscription or
+manual access.
 
-`plans` returns published WooCommerce subscription products, current prices,
-billing cadence and purchase URLs. Results are cached in WordPress for five
-minutes.
+`plans` returns the published AI Mentor WooCommerce subscription product, its
+current price, billing cadence and purchase URL. Results are cached in
+WordPress for five minutes.
+
+## Manual email access
+
+The **Jason AI → Email access** dashboard tab manages access exceptions stored
+in `{prefix}dtiai_manual_access`. Active records are merged into membership
+verification with `plan_id = 0`, so an email can access the AI without a
+WooCommerce membership. If the email has no WordPress account, a subscriber
+account is created on the first verification-code request.
+
+Creating an access record, or editing one with **Email instructions** checked,
+sends the web and Telegram access instructions. Revoking or deleting a record
+posts a signed membership event to the backend.
 
 Membership status changes are posted to:
 
@@ -59,7 +73,8 @@ Open **Settings → Day Trade Ideas AI** and set:
 The secret must contain at least 32 characters. The bridge stores its
 configuration in WordPress options; constants named `DTIAI_BACKEND_URL` and
 `DTIAI_BRIDGE_SECRET` override the options. `DTIAI_ADMIN_API_TOKEN` overrides
-the admin token option.
+the admin token option. Access is matched to the product with slug `ai-mentor`;
+set `DTIAI_AI_MENTOR_PRODUCT_ID` to override the resolved product ID.
 
 ## Management dashboard
 
@@ -69,6 +84,7 @@ The top-level **Jason AI** admin menu provides:
 - Current xAI prepaid credit balance
 - Upload, edit and delete knowledge documents without changing code
 - Subscriber suspension, reactivation, unlinking and deletion
+- Manual email access with add, edit, revoke and delete controls
 - Knowledge review and approval
 - Feedback review
 - Runtime configuration

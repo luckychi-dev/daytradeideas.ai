@@ -79,5 +79,10 @@ describe("Telegram voice notes", () => {
       expect.stringContaining("Keep risk consistent."),
     );
     expect(warn).toHaveBeenCalled();
+    expect(client.sendMessage).toHaveBeenCalledOnce();
+    expect(client.sendMessage).toHaveBeenCalledWith(
+      20,
+      expect.stringContaining("Audio generation is unavailable just now."),
+    );
   });
 });

@@ -26,9 +26,7 @@
   transform: translateY(-1px);
 }
 
-.call-button-unavailable,
-.call-button-unavailable:hover,
-.call-button-unavailable:disabled {
+.call-button:disabled {
   border: 1px solid #dfe4ea;
   color: #6d7887;
   background: #f3f5f7;

@@ -4,33 +4,15 @@ import type { WebBackendPort } from "./backend-client.js";
 import { registerWebRoutes } from "./routes.js";
 import type { WebSpeechPort } from "./speech-backend-client.js";
 import { successfulSpeech } from "./speech-test-fixture.js";
+import { backend, testConversationId as conversationId } from "./backend-test-fixture.js";
 
 const sessionSecret = "s".repeat(32);
-
-function backend(overrides: Partial<WebBackendPort> = {}): WebBackendPort {
-  return {
-    authStatus: async () => "active",
-    requestCode: async () => {},
-    verifyCode: async () => ({ verified: true, active: true }),
-    claimAccount: async () => ({ verified: true, active: true }),
-    unbind: async () => {},
-    chat: async () => ({ text: "answer", sources: [] }),
-    chatVoice: async () => ({
-      text: "voice answer",
-      transcript: "voice question",
-      transcriptionModel: "test",
-      sources: [],
-    }),
-    chatImage: async () => ({ text: "chart answer", sources: [] }),
-    supportChat: async () => ({ text: "support", sources: [], plans: [] }),
-    ...overrides,
-  };
-}
 
 async function setup(
   port: WebBackendPort,
   speech: WebSpeechPort = successfulSpeech,
 ) {
+  port = backend({ ...port, authStatus: async () => "active" });
   const app = Fastify();
   await app.register(registerWebRoutes, {
     backend: port,
@@ -50,6 +32,7 @@ async function setup(
 describe("web media routes", () => {
   it("forwards a chart for an active signed-in subscriber", async () => {
     const chatImage = vi.fn<WebBackendPort["chatImage"]>(async () => ({
+      conversationId,
       text: "chart answer",
       sources: [],
     }));
@@ -76,6 +59,7 @@ describe("web media routes", () => {
 
   it("accepts browser WebM voice notes for an active subscriber", async () => {
     const chatVoice = vi.fn<WebBackendPort["chatVoice"]>(async () => ({
+      conversationId,
       text: "voice answer",
       transcript: "voice question",
       transcriptionModel: "test",
@@ -113,6 +97,7 @@ describe("web media routes", () => {
       "audio/webm",
       3,
       expect.stringMatching(/^[0-9a-f-]{36}$/),
+      undefined,
     );
     expect(synthesize).toHaveBeenCalledWith(
       expect.objectContaining({ interfaceKind: "web" }),

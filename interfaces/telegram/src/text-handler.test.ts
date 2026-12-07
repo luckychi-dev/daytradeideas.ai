@@ -65,6 +65,9 @@ describe("Telegram text handling", () => {
       requestId: "telegram-2-speech",
       text: "Of course. What would you like me to work through?",
     });
+    expect(backend.chat).toHaveBeenCalledWith(expect.objectContaining({
+      responseStyle: "spoken",
+    }));
     expect(client.sendVoice).toHaveBeenCalledWith(
       10,
       new Uint8Array([79, 103, 103, 83]),

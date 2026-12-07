@@ -80,6 +80,26 @@ export interface ConversationContext {
   }>;
 }
 
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  createdAt: Date;
+  lastMessageAt: Date;
+  messageCount: number;
+}
+
+export interface ConversationMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: Date;
+}
+
+export interface ConversationHistory {
+  conversation: ConversationSummary;
+  messages: ConversationMessage[];
+}
+
 export interface KnowledgeHit {
   id: string;
   sourceId: string;
@@ -134,6 +154,7 @@ export interface VisionResult {
 }
 
 export interface ChatReply {
+  conversationId: string;
   text: string;
   sources: KnowledgeHit[];
 }

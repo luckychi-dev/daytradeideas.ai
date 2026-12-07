@@ -51,6 +51,9 @@ services:
       HOST: 0.0.0.0
       TELEGRAM_PORT: 3001
       BACKEND_URL: http://backend:3000
+    volumes:
+      - telegram-delivery:/app/data/telegram
+    stop_grace_period: 180s
     ports:
       - "3001:3001"
     depends_on:
@@ -97,3 +100,4 @@ services:
 
 volumes:
   daytrade-postgres:
+  telegram-delivery:

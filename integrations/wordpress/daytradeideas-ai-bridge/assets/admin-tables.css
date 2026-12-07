@@ -40,6 +40,24 @@
   margin: 2px 3px 2px 0;
 }
 
+.dtiai-filters {
+  flex-wrap: wrap;
+}
+
+.dtiai-filters input[type="email"],
+.dtiai-filters input[type="search"],
+.dtiai-filters input[type="text"] {
+  min-width: 190px;
+}
+
+.dtiai-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #536174;
+  font-size: 12px;
+}
+
 .dtiai-preview {
   max-width: 320px;
   color: #556273;

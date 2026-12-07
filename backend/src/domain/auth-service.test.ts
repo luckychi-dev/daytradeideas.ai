@@ -178,4 +178,21 @@ describe("AuthService", () => {
       membershipStatus: "inactive",
     });
   });
+
+  it("links a verified web account without requiring a session takeover", async () => {
+    const ports = repositories();
+    const webIdentity = {
+      interfaceKind: "web" as const,
+      externalUserId: "second-browser",
+    };
+    const service = new AuthService(ports.subscribers, ports.sessions, ports.bridge);
+
+    await service.requestCode(webIdentity, "member@example.com");
+    await expect(service.verifyCode(webIdentity, "123456")).resolves.toMatchObject({
+      status: "active",
+      wordpressUserId: 42,
+    });
+
+    expect(ports.sessions.markClaimable).not.toHaveBeenCalled();
+  });
 });

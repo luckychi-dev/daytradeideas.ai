@@ -15,5 +15,6 @@ export function createSpeechProvider(config: AppConfig): SpeechProvider | undefi
     voiceMode: config.CHATTERBOX_VOICE_MODE,
     voiceId: config.CHATTERBOX_VOICE_ID,
     timeoutMs: config.CHATTERBOX_TTS_TIMEOUT_MS,
+    chunkSize: config.CHATTERBOX_TTS_CHUNK_SIZE,
   });
 }

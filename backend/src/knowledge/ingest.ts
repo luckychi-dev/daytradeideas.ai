@@ -18,11 +18,21 @@ const knowledgeRoot = resolve(
 const pool = createPool(loadDatabaseUrl());
 const store = new IngestionStore(pool);
 const runId = await store.startRun();
+const requested = process.argv.slice(2);
+const unknown = requested.filter((key) => !SOURCE_PLAN.some((source) => source.key === key));
+if (unknown.length > 0) {
+  await store.failRun(runId, new Error(`Unknown source keys: ${unknown.join(", ")}`));
+  await pool.end();
+  throw new Error(`Unknown source keys: ${unknown.join(", ")}`);
+}
+const sources = requested.length === 0
+  ? SOURCE_PLAN
+  : SOURCE_PLAN.filter((source) => requested.includes(source.key));
 let sourceCount = 0;
 let chunkCount = 0;
 
 try {
-  for (const source of SOURCE_PLAN) {
+  for (const source of sources) {
     const path = resolve(knowledgeRoot, source.relativePath);
     const bytes = await readFile(path);
     const fileHash = createHash("sha256").update(bytes).digest("hex");

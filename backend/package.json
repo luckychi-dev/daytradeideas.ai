@@ -13,7 +13,8 @@
     "accept:round3": "tsx src/quality/round3-mentor-acceptance.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
-    "ingest:staging": "tsx src/knowledge/ingest.ts"
+    "ingest:staging": "tsx src/knowledge/ingest.ts",
+    "import:supplement": "tsx src/knowledge/import-supplement.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

@@ -98,8 +98,19 @@ const configSchema = z.object({
   CONVERSATION_HISTORY_LIMIT: z.coerce.number().int().positive().max(100).default(20),
   KNOWLEDGE_RESULT_LIMIT: z.coerce.number().int().positive().max(20).default(8),
   KNOWLEDGE_VERSION: z.string().min(1).default("round2-final-acceptance-1.0"),
+  KNOWLEDGE_TEST_COLLECTION: z.preprocess(
+    (value) => value === "" ? undefined : value,
+    z.string().min(1).max(120).optional(),
+  ),
   SUBSCRIPTION_RECONCILE_INTERVAL_MINUTES: z.coerce.number().int().min(5).default(30),
 }).superRefine((config, context) => {
+  if (config.KNOWLEDGE_TEST_COLLECTION && config.NODE_ENV !== "test") {
+    context.addIssue({
+      code: "custom",
+      path: ["KNOWLEDGE_TEST_COLLECTION"],
+      message: "Test collections require NODE_ENV=test.",
+    });
+  }
   if (config.VOICE_OUTPUT_PROVIDER !== "chatterbox") return;
   if (!config.CHATTERBOX_PASSCODE && !config.CHATTERBOX_SESSION_COOKIE) {
     context.addIssue({

@@ -1,7 +1,7 @@
 import type { KnowledgeHit, ModelMessage } from "./types.js";
 import { MENTOR_SYSTEM_PROMPT } from "./mentor-system-prompt.js";
 
-export const PROMPT_VERSION = "1.5.0";
+export const PROMPT_VERSION = "1.6.0";
 
 function renderKnowledge(hits: KnowledgeHit[]): string {
   if (hits.length === 0) {
@@ -54,7 +54,21 @@ export function buildModelMessages(
     role: "system" as const,
     content:
       "INTERNAL REFERENCE CONTEXT — DO NOT QUOTE OR MENTION THIS HEADER, ITS METADATA OR ITS ORIGIN\n\n" +
+      "REFERENCE APPLICATION: Use the detail supplied below at the level the question calls for. " +
+      "When a question matches a named historical or hypothetical example, include its concrete " +
+      "documented conditions, levels, caveats and unresolved points instead of replacing them " +
+      "with a generic rule. For a method question, cover each stated condition, conflict and " +
+      "limit. Do not invent details absent from this context.\n\n" +
       renderKnowledge(knowledge),
+  };
+  const referenceApplicationMessage = {
+    role: "system" as const,
+    content:
+      "REFERENCE APPLICATION CHECK: If the latest user message names or paraphrases a " +
+      "historical or hypothetical case in the reference context, the answer must explicitly " +
+      "include that case's concrete documented levels, conditions, caveats and unresolved " +
+      "points. Do not replace those details with only a general rule. For a method question, " +
+      "include every stated condition, conflict and limit.",
   };
   const groundingMessage = {
     role: "system" as const,
@@ -91,6 +105,7 @@ export function buildModelMessages(
         }]
       : []),
     knowledgeMessage,
+    referenceApplicationMessage,
     ...(history.some((turn) => turn.role === "assistant") ? [groundingMessage] : []),
     currentTurnMessage,
     { role: "user", content: question },

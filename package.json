@@ -16,6 +16,7 @@
     "check": "pnpm check:file-size && pnpm typecheck && pnpm test",
     "db:migrate": "pnpm --filter @daytrade/backend db:migrate",
     "ingest:staging": "pnpm --filter @daytrade/backend ingest:staging",
+    "import:supplement": "pnpm --filter @daytrade/backend import:supplement",
     "telegram:webhook": "pnpm --filter @daytrade/telegram telegram:webhook",
     "web:dev": "pnpm --filter @daytrade/web dev",
     "web:build": "pnpm --filter @daytrade/web build"

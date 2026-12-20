@@ -29,6 +29,11 @@ describe("mentor answer voice", () => {
     const systemPrompt = messages[0]?.content.replace(/\s+/g, " ");
 
     expect(content).toContain("If there is no specific plan");
+    expect(content).toContain("include its concrete documented conditions");
+    expect(content).toContain("cover each stated condition, conflict and limit");
+    expect(messages.map((message) => message.content).join("\n")).toContain(
+      "REFERENCE APPLICATION CHECK",
+    );
     expect(content).not.toContain(knowledge[0].sourceTitle);
     expect(content).not.toContain("KB07");
     expect(content).not.toContain("paragraphs 35-48");

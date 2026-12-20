@@ -67,6 +67,7 @@ export class PostgresKnowledgeRepository implements KnowledgeRetriever {
        CROSS JOIN query
        WHERE chunk.approval_status = 'approved'
          AND source.approval_status = 'approved'
+         AND source.published = true
          AND chunk.retrieval_permission = 'production_teaching'
          AND (${MATCH_QUERY}) @@ query.value
        ORDER BY
@@ -95,6 +96,7 @@ export class PostgresKnowledgeRepository implements KnowledgeRetriever {
            WHERE chunk.source_id = $1
              AND chunk.approval_status = 'approved'
              AND source.approval_status = 'approved'
+             AND source.published = true
              AND chunk.retrieval_permission = 'production_teaching'
            ORDER BY
              CASE WHEN $4::boolean THEN

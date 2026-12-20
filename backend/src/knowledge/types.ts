@@ -29,6 +29,9 @@ export interface PlannedSource {
   contentType: string;
   topicTags: string[];
   kind: "docx" | "text" | "canonical-rules";
+  collectionKey?: string;
+  published?: boolean;
+  externalId?: string;
 }
 
 export interface KnowledgeChunkDraft {

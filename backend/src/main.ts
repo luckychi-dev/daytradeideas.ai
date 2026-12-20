@@ -12,6 +12,7 @@ import { PostgresAnswerAuditRepository } from "./adapters/postgres/answer-audit-
 import { PostgresAuthSessionRepository } from "./adapters/postgres/auth-session-repository.js";
 import { PostgresConversationRepository } from "./adapters/postgres/conversation-repository.js";
 import { PostgresKnowledgeRepository } from "./adapters/postgres/knowledge-repository.js";
+import { TestCollectionKnowledgeRepository } from "./adapters/postgres/test-collection-knowledge-repository.js";
 import { PostgresKnowledgeAdminRepository } from "./adapters/postgres/knowledge-admin-repository.js";
 import { PostgresIdempotencyRepository } from "./adapters/postgres/idempotency-repository.js";
 import { PostgresFeedbackRepository } from "./adapters/postgres/feedback-repository.js";
@@ -43,7 +44,17 @@ import { buildServer } from "./server.js";
 const config = loadConfig();
 const pool = createPool(config.DATABASE_URL);
 const adminRepository = new PostgresAdminRepository(pool);
-const knowledgeRetriever = new PostgresKnowledgeRepository(pool);
+const model = new DeepSeekModel({
+  apiKey: config.DEEPSEEK_API_KEY,
+  baseURL: config.DEEPSEEK_BASE_URL,
+  model: config.DEEPSEEK_MODEL,
+});
+const publishedKnowledge = new PostgresKnowledgeRepository(pool);
+const knowledgeRetriever = config.KNOWLEDGE_TEST_COLLECTION
+  ? new TestCollectionKnowledgeRepository(
+      pool, config.KNOWLEDGE_TEST_COLLECTION, publishedKnowledge, model,
+    )
+  : publishedKnowledge;
 const knowledgeAdmin = new KnowledgeAdminService(
   new PostgresKnowledgeAdminRepository(pool),
   new LocalKnowledgeFileReader(),
@@ -74,11 +85,6 @@ const access = new AccessService(
   subscribers,
 );
 const conversations = new PostgresConversationRepository(pool);
-const model = new DeepSeekModel({
-  apiKey: config.DEEPSEEK_API_KEY,
-  baseURL: config.DEEPSEEK_BASE_URL,
-  model: config.DEEPSEEK_MODEL,
-});
 const usagePolicy = new UsagePolicyService(runtimeSettings, usage);
 const companion = new CompanionService(
   conversations,

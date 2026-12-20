@@ -81,14 +81,18 @@ export class IngestionStore {
     const result = await client.query<{ id: string }>(
       `INSERT INTO knowledge_sources (
          id, title, version, module_code, author_or_speaker,
-         approval_status, source_path, content_sha256, ingested_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+         approval_status, source_path, content_sha256, collection_key,
+         published, external_id, ingested_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
        ON CONFLICT (title, version) DO UPDATE SET
          module_code = EXCLUDED.module_code,
          author_or_speaker = EXCLUDED.author_or_speaker,
          approval_status = EXCLUDED.approval_status,
          source_path = EXCLUDED.source_path,
          content_sha256 = EXCLUDED.content_sha256,
+         collection_key = EXCLUDED.collection_key,
+         published = EXCLUDED.published,
+         external_id = EXCLUDED.external_id,
          ingested_at = now()
        RETURNING id`,
       [
@@ -100,6 +104,9 @@ export class IngestionStore {
         source.approvalStatus,
         source.relativePath,
         fileHash,
+        source.collectionKey ?? "legacy",
+        source.published ?? true,
+        source.externalId ?? null,
       ],
     );
     const id = result.rows[0]?.id;

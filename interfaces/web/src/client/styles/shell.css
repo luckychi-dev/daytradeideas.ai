@@ -27,6 +27,7 @@
 
 .chat-panel {
   width: min(900px, 100%);
+  min-height: 0;
   height: 100%;
   margin: 0 auto;
   display: flex;

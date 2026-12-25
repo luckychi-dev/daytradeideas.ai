@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { sendImage, sendMessage, WebApiError } from "../api.js";
+import { sendImages, sendMessage, WebApiError } from "../api.js";
 import type { PreparedImage } from "../media.js";
 import type { ChatMessage } from "../types.js";
 import { Composer } from "./Composer.js";
@@ -95,25 +95,25 @@ export function ChatPanel({
     }
   }
 
-  async function submitImage(image: PreparedImage, text: string) {
+  async function submitImage(images: PreparedImage[], text: string) {
     if (sending) return;
     const conversationId = thread.activeId ?? (await thread.startNew())?.id;
     if (!conversationId) return;
     const request = crypto.randomUUID();
-    const question = text || "Review this trading chart.";
+    const question = text || (images.length > 1 ? "Review these trading charts." : "Review this trading chart.");
     thread.setMessages((current) => [
       ...current,
       {
         id: `user-${request}`,
         role: "user",
         text: question,
-        imageUrl: image.dataUrl,
+        imageUrls: images.map((image) => image.dataUrl),
       },
     ]);
     setSending(true);
     setError("");
     try {
-      const response = await sendImage(image, question, conversationId);
+      const response = await sendImages(images, question, conversationId);
       appendReply(request, response);
       await thread.recordResponse(response.conversationId);
     } catch (caught) {

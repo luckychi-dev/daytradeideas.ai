@@ -1,19 +1,29 @@
 import type { PreparedImage, RecordedAudio } from "../media.js";
 import { CloseIcon } from "../icons.js";
 
-export function ImageAttachment({
-  image,
+export function ImageAttachments({
+  images,
   onRemove,
 }: {
-  image: PreparedImage;
-  onRemove(): void;
+  images: PreparedImage[];
+  onRemove(index: number): void;
 }) {
+  if (images.length === 0) return null;
   return (
-    <div className="attachment-preview">
-      <img src={image.dataUrl} alt="Chart ready to send" />
-      <button type="button" aria-label="Remove attached image" onClick={onRemove}>
-        <CloseIcon />
-      </button>
+    <div className="attachment-previews" aria-label={`${images.length} chart images ready to send`}>
+      {images.map((image, index) => (
+        <div className="attachment-preview" key={`${image.name}-${index}`}>
+          <img src={image.dataUrl} alt={`Chart ${index + 1} ready to send`} />
+          <span aria-hidden="true">{index + 1}</span>
+          <button
+            type="button"
+            aria-label={`Remove chart ${index + 1}`}
+            onClick={() => onRemove(index)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

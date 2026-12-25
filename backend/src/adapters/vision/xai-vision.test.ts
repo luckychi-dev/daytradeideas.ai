@@ -3,8 +3,10 @@ import { VisionUnavailableError } from "./xai-vision.js";
 import { XaiVisionProvider } from "./xai-vision.js";
 
 const request = {
-  image: new Uint8Array([1, 2, 3]),
-  mimeType: "image/png" as const,
+  images: [{
+    image: new Uint8Array([1, 2, 3]),
+    mimeType: "image/png" as const,
+  }],
   prompt: "Describe the visible chart evidence.",
   maxOutputTokens: 800,
 };
@@ -57,5 +59,38 @@ describe("XaiVisionProvider", () => {
       type: "input_image",
       detail: "high",
     });
+  });
+
+  it("sends every chart in order within one vision request", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      model: "grok-4.7",
+      output: [{
+        type: "message",
+        content: [{ type: "output_text", text: "Two charts are visible." }],
+      }],
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new XaiVisionProvider({
+      apiKey: "test-key",
+      baseURL: "https://api.x.ai/v1",
+      model: "grok-4.7",
+    });
+
+    await provider.analyze({
+      ...request,
+      images: [
+        request.images[0]!,
+        { image: new Uint8Array([4, 5, 6]), mimeType: "image/jpeg" },
+      ],
+    });
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    const images = body.input[0].content.filter(
+      (part: { type: string }) => part.type === "input_image",
+    );
+    expect(images).toHaveLength(2);
+    expect(images[0].image_url).toContain("data:image/png;base64,");
+    expect(images[1].image_url).toContain("data:image/jpeg;base64,");
+    expect(body.input[0].content.at(-1)).toMatchObject({ type: "input_text" });
   });
 });

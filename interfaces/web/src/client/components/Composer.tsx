@@ -6,7 +6,7 @@ import {
 } from "react";
 import type { PreparedImage, RecordedAudio } from "../media.js";
 import { ImageIcon, MicIcon, SendIcon, StopIcon } from "../icons.js";
-import { ImageAttachment, VoiceAttachment } from "./ComposerAttachments.js";
+import { ImageAttachments, VoiceAttachment } from "./ComposerAttachments.js";
 import { useComposerImage } from "../useComposerImage.js";
 import { useVoiceDraft } from "../useVoiceDraft.js";
 
@@ -14,7 +14,7 @@ interface ComposerProps {
   canUseMedia: boolean;
   disabled: boolean;
   onBusyChange(busy: boolean): void;
-  onSendImage(image: PreparedImage, text: string): Promise<void>;
+  onSendImage(images: PreparedImage[], text: string): Promise<void>;
   onSendText(text: string): Promise<void>;
   onSendVoice(audio: RecordedAudio): Promise<void>;
   onAuthenticationRequired(): void;
@@ -32,13 +32,14 @@ export function Composer({
   const [text, setText] = useState("");
   const imageDraft = useComposerImage(canUseMedia, onAuthenticationRequired);
   const {
-    image,
+    images,
     busy: imageBusy,
     error: imageError,
     dragging,
     fileRef,
     choose,
-    clear: clearImage,
+    clear: clearImages,
+    remove: removeImage,
     dragProps,
   } = imageDraft;
   const voiceDraft = useVoiceDraft(onSendVoice);
@@ -59,10 +60,10 @@ export function Composer({
       return;
     }
     const question = text.trim();
-    if (image) {
-      const selected = image;
+    if (images.length > 0) {
+      const selected = images;
       setText("");
-      clearImage();
+      clearImages();
       await onSendImage(selected, question);
       return;
     }
@@ -80,8 +81,8 @@ export function Composer({
 
   const busy = disabled || voiceBusy || imageBusy || Boolean(recorder);
   useEffect(() => {
-    onBusyChange(busy || Boolean(voice) || Boolean(image));
-  }, [busy, voice, image, onBusyChange]);
+    onBusyChange(busy || Boolean(voice) || images.length > 0);
+  }, [busy, voice, images, onBusyChange]);
   return (
     <form
       className={`composer ${dragging ? "is-dragging" : ""}`}
@@ -91,11 +92,11 @@ export function Composer({
       {dragging ? (
         <div className="image-drop-overlay" aria-hidden="true">
           <ImageIcon size={24} />
-          <strong>Drop chart image</strong>
+          <strong>Drop chart images</strong>
         </div>
       ) : null}
-      {image ? (
-        <ImageAttachment image={image} onRemove={clearImage} />
+      {images.length > 0 ? (
+        <ImageAttachments images={images} onRemove={removeImage} />
       ) : null}
       {voice ? (
         <VoiceAttachment
@@ -114,8 +115,8 @@ export function Composer({
           placeholder={
             voice
               ? "Voice note ready — send or remove it to type."
-              : image
-                ? "Ask about this chart…"
+              : images.length > 0
+                ? "Ask about these charts…"
                 : canUseMedia
                   ? "Ask about a trade or market…"
                   : "Ask about plans or account access…"
@@ -131,15 +132,16 @@ export function Composer({
             className="sr-only"
             type="file"
             accept="image/png,image/jpeg"
-            aria-label="Choose chart image"
+            multiple
+            aria-label="Choose chart images"
             disabled={!canUseMedia}
-            onChange={(event) => void choose(event.target.files?.[0])}
+            onChange={(event) => void choose(event.target.files ?? undefined)}
           />
           <button
             className="composer-tool"
             type="button"
-            aria-label={canUseMedia ? "Attach a chart image" : "Sign in to attach a chart"}
-            title={canUseMedia ? "Attach a chart" : "Sign in to attach a chart"}
+            aria-label={canUseMedia ? "Attach chart images" : "Sign in to attach charts"}
+            title={canUseMedia ? "Attach up to four charts" : "Sign in to attach charts"}
             disabled={canUseMedia && (busy || Boolean(recorder) || Boolean(voice))}
             onClick={() => {
               if (canUseMedia) fileRef.current?.click();
@@ -159,7 +161,7 @@ export function Composer({
             title={canUseMedia ? recorder ? "Stop recording" : "Voice note" : "Sign in to record"}
             disabled={
               canUseMedia &&
-              (disabled || imageBusy || voiceBusy || Boolean(image) || Boolean(voice))
+              (disabled || imageBusy || voiceBusy || images.length > 0 || Boolean(voice))
             }
             onClick={() => {
               if (canUseMedia) void voiceDraft.toggleRecording();
@@ -172,7 +174,7 @@ export function Composer({
             className="composer-send"
             type="submit"
             aria-label="Send message"
-            disabled={busy || (!text.trim() && !image && !voice)}
+            disabled={busy || (!text.trim() && images.length === 0 && !voice)}
           >
             <SendIcon />
           </button>

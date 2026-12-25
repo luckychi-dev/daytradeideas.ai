@@ -100,8 +100,8 @@ export function sendVoice(
   }, signal);
 }
 
-export function sendImage(
-  image: PreparedImage,
+export function sendImages(
+  images: PreparedImage[],
   text: string,
   conversationId?: string,
 ): Promise<{
@@ -111,8 +111,10 @@ export function sendImage(
   plans?: PlanLink[];
 }> {
   return request("/api/image-chat", {
-    imageBase64: image.base64,
-    mimeType: image.mimeType,
+    images: images.map((image) => ({
+      imageBase64: image.base64,
+      mimeType: image.mimeType,
+    })),
     ...(text.trim() ? { text: text.trim() } : {}),
     ...(conversationId ? { conversationId } : {}),
   });

@@ -1,25 +1,53 @@
 import { useRef, useState, type DragEvent } from "react";
-import { findSupportedImage, prepareImage, type PreparedImage } from "./media.js";
+import {
+  findSupportedImages,
+  MAX_COMPOSER_IMAGES,
+  prepareImage,
+  type PreparedImage,
+} from "./media.js";
 
 export function useComposerImage(
   canUseMedia: boolean,
   onAuthenticationRequired: () => void,
 ) {
-  const [image, setImage] = useState<PreparedImage | null>(null);
+  const [images, setImages] = useState<PreparedImage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
 
-  async function choose(file: File | undefined) {
-    if (!file) return;
+  async function choose(selection: FileList | File[] | undefined) {
+    if (!selection) return;
+    const supported = findSupportedImages(selection);
+    if (supported.length === 0) {
+      setError("Please choose PNG or JPEG chart images.");
+      return;
+    }
+    const available = MAX_COMPOSER_IMAGES - images.length;
+    if (available <= 0) {
+      setError(`You can attach up to ${MAX_COMPOSER_IMAGES} images.`);
+      return;
+    }
     setBusy(true);
-    setError("");
+    setError(supported.length > available
+      ? `Only ${available} more image${available === 1 ? "" : "s"} can be added.`
+      : "");
+    const prepared: PreparedImage[] = [];
     try {
-      setImage(await prepareImage(file));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "That image could not be read.");
+      for (const file of supported.slice(0, available)) {
+        try {
+          prepared.push(await prepareImage(file));
+        } catch (caught) {
+          setError(caught instanceof Error
+            ? `${file.name}: ${caught.message}`
+            : `${file.name} could not be read.`);
+        }
+      }
+      if (prepared.length > 0) {
+        setImages((current) =>
+          [...current, ...prepared].slice(0, MAX_COMPOSER_IMAGES));
+      }
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -51,19 +79,21 @@ export function useComposerImage(
       onAuthenticationRequired();
       return;
     }
-    const file = findSupportedImage(event.dataTransfer.files);
-    if (file) void choose(file);
-    else setError("Please drop a PNG or JPEG chart image.");
+    const files = findSupportedImages(event.dataTransfer.files);
+    if (files.length > 0) void choose(files);
+    else setError("Please drop PNG or JPEG chart images.");
   }
 
   return {
-    image,
+    images,
     busy,
     error,
     dragging,
     fileRef,
     choose,
-    clear: () => setImage(null),
+    clear: () => setImages([]),
+    remove: (index: number) =>
+      setImages((current) => current.filter((_, position) => position !== index)),
     dragProps: { onDragEnter, onDragOver, onDragLeave, onDrop },
   };
 }

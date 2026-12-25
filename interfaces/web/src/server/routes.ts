@@ -28,11 +28,24 @@ const voiceSchema = z.object({
   durationSeconds: z.number().int().positive().max(600),
   conversationId: z.string().uuid().optional(),
 });
-const imageSchema = z.object({
+const imageUploadSchema = z.object({
   imageBase64: z.string().min(1).max(9_000_000).regex(/^[A-Za-z0-9+/]*={0,2}$/),
   mimeType: z.enum(["image/jpeg", "image/png"]),
+});
+const imageSchema = z.object({
+  images: z.array(imageUploadSchema).min(1).max(4).optional(),
+  imageBase64: imageUploadSchema.shape.imageBase64.optional(),
+  mimeType: imageUploadSchema.shape.mimeType.optional(),
   text: z.string().trim().max(8000).optional(),
   conversationId: z.string().uuid().optional(),
+}).superRefine((value, context) => {
+  if (!value.images && !(value.imageBase64 && value.mimeType)) {
+    context.addIssue({
+      code: "custom",
+      path: ["images"],
+      message: "At least one image is required.",
+    });
+  }
 });
 
 export async function registerWebRoutes(
@@ -126,7 +139,7 @@ export async function registerWebRoutes(
     }
   });
 
-  app.post("/api/image-chat", { bodyLimit: 10 * 1024 * 1024 }, async (request, reply) => {
+  app.post("/api/image-chat", { bodyLimit: 40 * 1024 * 1024 }, async (request, reply) => {
     const body = imageSchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "invalid_image" });
     try {
@@ -135,9 +148,15 @@ export async function registerWebRoutes(
         request.headers.cookie,
         reply,
       );
+      const images = body.data.images ?? [{
+        imageBase64: body.data.imageBase64!,
+        mimeType: body.data.mimeType!,
+      }];
       return await dependencies.backend.chatImage(identity, {
-        base64: body.data.imageBase64,
-        mimeType: body.data.mimeType,
+        images: images.map((image) => ({
+          base64: image.imageBase64,
+          mimeType: image.mimeType,
+        })),
         ...(body.data.text ? { text: body.data.text } : {}),
         ...(body.data.conversationId
           ? { conversationId: body.data.conversationId }

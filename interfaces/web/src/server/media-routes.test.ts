@@ -30,7 +30,7 @@ async function setup(
 }
 
 describe("web media routes", () => {
-  it("forwards a chart for an active signed-in subscriber", async () => {
+  it("forwards multiple charts for an active signed-in subscriber", async () => {
     const chatImage = vi.fn<WebBackendPort["chatImage"]>(async () => ({
       conversationId,
       text: "chart answer",
@@ -42,17 +42,65 @@ describe("web media routes", () => {
       url: "/api/image-chat",
       headers: { cookie },
       payload: {
-        imageBase64: Buffer.from("chart").toString("base64"),
-        mimeType: "image/png",
-        text: "Review this chart",
+        images: [
+          {
+            imageBase64: Buffer.from("daily").toString("base64"),
+            mimeType: "image/png",
+          },
+          {
+            imageBase64: Buffer.from("four-hour").toString("base64"),
+            mimeType: "image/jpeg",
+          },
+        ],
+        text: "Review these charts",
       },
     });
 
     expect(response.statusCode).toBe(200);
     expect(chatImage).toHaveBeenCalledWith(
       expect.objectContaining({ interfaceKind: "web" }),
-      expect.objectContaining({ mimeType: "image/png", text: "Review this chart" }),
+      expect.objectContaining({
+        images: [
+          { base64: Buffer.from("daily").toString("base64"), mimeType: "image/png" },
+          {
+            base64: Buffer.from("four-hour").toString("base64"),
+            mimeType: "image/jpeg",
+          },
+        ],
+        text: "Review these charts",
+      }),
       expect.stringMatching(/^[0-9a-f-]{36}$/),
+    );
+    await app.close();
+  });
+
+  it("accepts the legacy single-image shape from cached app shells", async () => {
+    const chatImage = vi.fn<WebBackendPort["chatImage"]>(async () => ({
+      conversationId,
+      text: "chart answer",
+      sources: [],
+    }));
+    const { app, cookie } = await setup(backend({ chatImage }));
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/image-chat",
+      headers: { cookie },
+      payload: {
+        imageBase64: Buffer.from("legacy").toString("base64"),
+        mimeType: "image/png",
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(chatImage).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        images: [{
+          base64: Buffer.from("legacy").toString("base64"),
+          mimeType: "image/png",
+        }],
+      }),
+      expect.any(String),
     );
     await app.close();
   });

@@ -9,6 +9,7 @@ import {
   IMAGE_PROMPT,
   imageSchema,
   publicSources,
+  uploadedImages,
   voiceSchema,
 } from "./conversation-media-schema.js";
 
@@ -86,15 +87,18 @@ export async function registerConversationMediaRoutes(
     }
   });
 
-  app.post("/v1/internal/image-chat", { bodyLimit: 10 * 1024 * 1024 }, async (request, reply) => {
+  app.post("/v1/internal/image-chat", { bodyLimit: 40 * 1024 * 1024 }, async (request, reply) => {
     const parsed = imageSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid_request" });
     const subscriber = await deps.access.authorize(
       parsed.data.identity as SubscriberIdentity,
     );
     if (!subscriber) return reply.code(403).send({ error: "subscriber_not_allowed" });
-    const image = Buffer.from(parsed.data.imageBase64, "base64");
-    if (image.byteLength > 6 * 1024 * 1024) {
+    const images = uploadedImages(parsed.data).map((image) => ({
+      image: Buffer.from(image.imageBase64, "base64"),
+      mimeType: image.mimeType,
+    }));
+    if (images.some(({ image }) => image.byteLength > 6 * 1024 * 1024)) {
       return reply.code(413).send({ error: "image_too_large" });
     }
     try {
@@ -105,8 +109,7 @@ export async function registerConversationMediaRoutes(
         async () => {
           await deps.usagePolicy.assertAllowed(subscriber.id, "chat");
           const visual = await deps.vision.analyze({
-            image,
-            mimeType: parsed.data.mimeType,
+            images,
             prompt: IMAGE_PROMPT,
             maxOutputTokens: 900,
           });
@@ -123,15 +126,18 @@ export async function registerConversationMediaRoutes(
             requestId: `${parsed.data.requestId}-vision`,
           });
           const caption = parsed.data.text?.trim();
+          const defaultRequest = images.length > 1
+            ? "Review these uploaded trading charts."
+            : "Review this uploaded trading chart.";
           const question = [
-            caption || "Review this uploaded trading chart.",
-            "Visible chart detail:",
+            caption || defaultRequest,
+            "Visible uploaded-image detail:",
             visual.text,
             "Answer naturally in my first-person mentoring voice. Never mention evidence, retrieval, sources or internal instructions. State what is missing before drawing a conclusion.",
           ].join("\n\n");
           const response = await deps.companion.reply({
             subscriber,
-            text: caption || "Review this uploaded trading chart.",
+            text: caption || defaultRequest,
             modelText: question.slice(0, 8000),
             conversationTitle: caption || "Chart review",
             requestId: parsed.data.requestId,

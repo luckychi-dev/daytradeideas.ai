@@ -139,9 +139,13 @@ export interface SpeechResult {
   voiceId: string;
 }
 
-export interface VisionRequest {
+export interface VisionImage {
   image: Uint8Array;
   mimeType: "image/jpeg" | "image/png";
+}
+
+export interface VisionRequest {
+  images: VisionImage[];
   prompt: string;
   maxOutputTokens: number;
 }

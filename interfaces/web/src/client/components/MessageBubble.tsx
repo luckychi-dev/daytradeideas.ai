@@ -19,12 +19,17 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       ) : null}
       <div className="message-body">
         <span className="message-author">{isUser ? "You" : "Jason Sen AI Mentor"}</span>
-        {message.imageUrl ? (
-          <img
-            className="message-image"
-            src={message.imageUrl}
-            alt="Uploaded trading chart"
-          />
+        {message.imageUrls?.length ? (
+          <div className={`message-images ${message.imageUrls.length > 1 ? "is-multiple" : ""}`}>
+            {message.imageUrls.map((imageUrl, index) => (
+              <img
+                key={`${message.id}-image-${index}`}
+                className="message-image"
+                src={imageUrl}
+                alt={`Uploaded trading chart ${index + 1}`}
+              />
+            ))}
+          </div>
         ) : null}
         <div className="message-text">
           <ReactMarkdown>{message.text}</ReactMarkdown>

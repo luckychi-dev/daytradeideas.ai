@@ -100,8 +100,10 @@ export async function chatImage(
 ): Promise<ChatResponse> {
   const response = await transport.request("/v1/internal/image-chat", {
     identity,
-    imageBase64: image.base64,
-    mimeType: image.mimeType,
+    images: image.images.map((upload) => ({
+      imageBase64: upload.base64,
+      mimeType: upload.mimeType,
+    })),
     ...(image.text ? { text: image.text } : {}),
     ...(image.conversationId ? { conversationId: image.conversationId } : {}),
     requestId,

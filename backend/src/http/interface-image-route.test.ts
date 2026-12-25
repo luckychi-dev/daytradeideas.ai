@@ -46,6 +46,12 @@ async function setup() {
     usage,
     { historyLimit: 10, knowledgeLimit: 5, maxOutputTokens: 800 },
   );
+  const analyze = vi.fn(async () => ({
+    text: "Visible gold chart with a descending trendline.",
+    model: "vision-model",
+    inputTokens: 100,
+    outputTokens: 20,
+  }));
   await registerConversationRoutes(app, {
     access: new AccessService(
       { isAllowed: () => true },
@@ -55,14 +61,7 @@ async function setup() {
     transcription: {
       transcribe: async () => ({ text: "voice", model: "transcription" }),
     },
-    vision: {
-      analyze: async () => ({
-        text: "Visible gold chart with a descending trendline.",
-        model: "vision-model",
-        inputTokens: 100,
-        outputTokens: 20,
-      }),
-    },
+    vision: { analyze },
     usage,
     usagePolicy: new UsagePolicyService(
       {
@@ -88,7 +87,7 @@ async function setup() {
       fail: async () => {},
     }),
   });
-  return { app, usage };
+  return { app, usage, analyze };
 }
 
 describe("image conversation route", () => {
@@ -115,6 +114,44 @@ describe("image conversation route", () => {
       usageType: "vision",
       model: "vision-model",
       requestId: "image-1-vision",
+    }));
+    await app.close();
+  });
+
+  it("passes every uploaded chart to vision in input order", async () => {
+    const { app, analyze } = await setup();
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/internal/image-chat",
+      payload: {
+        identity,
+        requestId: "images-2",
+        images: [
+          {
+            imageBase64: Buffer.from("daily").toString("base64"),
+            mimeType: "image/png",
+          },
+          {
+            imageBase64: Buffer.from("four-hour").toString("base64"),
+            mimeType: "image/jpeg",
+          },
+        ],
+        text: "Compare these charts.",
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(analyze).toHaveBeenCalledWith(expect.objectContaining({
+      images: [
+        {
+          image: Buffer.from("daily"),
+          mimeType: "image/png",
+        },
+        {
+          image: Buffer.from("four-hour"),
+          mimeType: "image/jpeg",
+        },
+      ],
     }));
     await app.close();
   });

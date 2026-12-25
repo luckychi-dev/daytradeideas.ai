@@ -30,9 +30,7 @@ export class XaiVisionProvider implements VisionProvider {
 
   async analyze(request: VisionRequest): Promise<VisionResult> {
     if (!this.options.apiKey) throw new VisionUnavailableError();
-    const imageUrl =
-      `data:${request.mimeType};base64,` +
-      Buffer.from(request.image).toString("base64");
+    if (request.images.length === 0) throw new Error("At least one image is required.");
     const response = await fetch(
       `${this.options.baseURL.replace(/\/+$/, "")}/responses`,
       {
@@ -46,7 +44,13 @@ export class XaiVisionProvider implements VisionProvider {
           input: [{
             role: "user",
             content: [
-              { type: "input_image", image_url: imageUrl, detail: "high" },
+              ...request.images.map((image) => ({
+                type: "input_image",
+                image_url:
+                  `data:${image.mimeType};base64,` +
+                  Buffer.from(image.image).toString("base64"),
+                detail: "high",
+              })),
               { type: "input_text", text: request.prompt },
             ],
           }],

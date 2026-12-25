@@ -15,7 +15,7 @@ export interface ChatMessage {
   id: string;
   role: "assistant" | "user";
   text: string;
-  imageUrl?: string;
+  imageUrls?: string[];
   audioUrl?: string;
   autoPlayAudio?: boolean;
   sources?: ChatSource[];

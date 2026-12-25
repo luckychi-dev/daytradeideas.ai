@@ -31,9 +31,13 @@ export interface SupportResponse {
   plans: PlanLink[];
 }
 
-export interface ImageInput {
+export interface ImageUpload {
   base64: string;
   mimeType: "image/jpeg" | "image/png";
+}
+
+export interface ImageInput {
+  images: ImageUpload[];
   text?: string;
   conversationId?: string;
 }

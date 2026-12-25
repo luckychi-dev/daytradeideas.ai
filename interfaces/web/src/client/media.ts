@@ -5,6 +5,8 @@ export interface PreparedImage {
   name: string;
 }
 
+export const MAX_COMPOSER_IMAGES = 4;
+
 export interface RecordedAudio {
   base64: string;
   blob: Blob;
@@ -39,8 +41,8 @@ function dataUrlBase64(dataUrl: string): string {
   return dataUrl.slice(dataUrl.indexOf(",") + 1);
 }
 
-export function findSupportedImage(files: Iterable<File>): File | undefined {
-  return Array.from(files).find((file) =>
+export function findSupportedImages(files: Iterable<File>): File[] {
+  return Array.from(files).filter((file) =>
     file.type === "image/jpeg" || file.type === "image/png"
   );
 }

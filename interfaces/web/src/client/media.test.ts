@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { findSupportedImage } from "./media.js";
+import { findSupportedImages } from "./media.js";
 
 describe("image attachment selection", () => {
-  it("accepts a PNG or JPEG dropped among other files", () => {
+  it("accepts every PNG or JPEG among other dropped files", () => {
     const text = new File(["notes"], "notes.txt", { type: "text/plain" });
-    const chart = new File(["chart"], "chart.png", { type: "image/png" });
+    const daily = new File(["daily"], "daily.png", { type: "image/png" });
+    const hourly = new File(["hourly"], "hourly.jpg", { type: "image/jpeg" });
 
-    expect(findSupportedImage([text, chart])).toBe(chart);
+    expect(findSupportedImages([text, daily, hourly])).toEqual([daily, hourly]);
   });
 
   it("ignores unsupported file types", () => {
     const svg = new File(["<svg />"], "chart.svg", { type: "image/svg+xml" });
-    expect(findSupportedImage([svg])).toBeUndefined();
+    expect(findSupportedImages([svg])).toEqual([]);
   });
 });
